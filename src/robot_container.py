@@ -1,11 +1,16 @@
-from commands2 import Command
+import math
+
+from commands2 import Command, cmd, DeferredCommand
+from pathplannerlib.auto import NamedCommands, PathPlannerAuto, AutoBuilder
 from commands2.cmd import runOnce
 from pathplannerlib.auto import PathPlannerAuto
 from pathplannerlib.logging import PathPlannerLogging
+from pathplannerlib.path import PathConstraints
 from wpilib import DriverStation, Field2d, Joystick
 from wpimath.estimator import MecanumDrivePoseEstimator3d
-from wpimath.geometry import Rotation2d
+from wpimath.geometry import Rotation2d, Translation3d, Pose2d
 from wpimath.kinematics import MecanumDriveKinematics, MecanumDriveWheelPositions
+from wpimath.controller import PIDController
 
 #import src.subsystems
 from src.pose_estimation.pose_handler import PoseHandler
@@ -13,16 +18,16 @@ import src.constants as consts
 import src.subsystems.drive.drive_train_constants as drive_consts
 from src.commands.drive_telop import DriveTelop
 from src.commands.operate_telop import OperateTelop
+from src.commands.turn_to import TurnToCommand
+from src.commands.stop import StopCommand
 from src.navx.navx import Navx
 from src.network_server.network_server import NetworkServer
 from src.subsystems.drive.drive_train_mecanum import DriveTrainMecanum
-from src.subsystems.mechanisms.feed import Feed
-from src.subsystems.mechanisms.intake import Intake
-from src.subsystems.mechanisms.kicker import Kicker
-from src.subsystems.mechanisms.shooter import Shooter
+from src.subsystems.drive.drive_handler import DriveHandler
 
 
 class RobotContainer:
+
     def __init__(self):
         #self.kinematics = MecanumDriveKinematics(
         #    drive_consts.FRONT_LEFT_LOCATION,
@@ -42,28 +47,30 @@ class RobotContainer:
         #
         #self.vision_server = VisionServer(self.pose_estimator)
         #
-        self.drive = DriveTrainMecanum()
+        self.field = Field2d()
+
+        self.drive_handler = DriveHandler(DriveTrainMecanum()
         self.pose_handler = PoseHandler(self.drive)  # <--------------------------------ToDo
-        
-        self.intake = Intake()
-        self.feed = Feed()
-        self.kicker = Kicker()
-        self.shooter = Shooter()
+        )
         
         self.controller_drive = Joystick(0)
         self.controller_operate = Joystick(1)
-        
-        self.drive.setDefaultCommand(DriveTelop(self.drive, self.controller_drive))
-        self.shooter.setDefaultCommand(OperateTelop(self.intake, self.feed, self.kicker, self.shooter, self.controller_operate))
-        
-        NetworkServer.getInstance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
-        
-        self.autonomous_command = Command()
-        
+
         self.field = Field2d()
-        
-        # <------------------------------------- todo: is this a good spot to configure autos?
-        
+
+        self.drive_handler.get_dummy_translation().setDefaultCommand(DriveTelop(self.drive_handler, self.controller_drive))
+        # self.shooter.setDefaultCommand(OperateTelop(
+        #     self.intake,
+        #     self.feed,
+        #     self.kicker,
+        #     self.shooter,
+        #     self.controller_operate,
+        # )) TODO: When possible replace
+
+        self.autonomous_command = cmd.none()
+
+        NetworkServer.getInstance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
+
         PathPlannerLogging.setLogActivePathCallback(lambda poses: self.field.getObject("trajectory").setPoses(poses))
     
     def get_autonomous_command(self) -> Command:
@@ -77,8 +84,7 @@ class RobotContainer:
             self.autonomous_command = self.autonomous_command.beforeStarting(lambda *args: NetworkServer.getInstance().set_bool("is-in-auto", True))
             self.autonomous_command = self.autonomous_command.finallyDo(lambda *args: NetworkServer.getInstance().set_bool("is-in-auto", False))
         else:
-            self.autonomous_command = Command()
-        
+            self.autonomous_command = cmd.none()
         return self.autonomous_command
     
     #def zero_pose(self) -> None:
@@ -91,12 +97,20 @@ class RobotContainer:
         
         self.field.setRobotPose(self.pose_handler.get_pose_2d(0))
         self.field.getObject("velocity").setPose(
-            self.drive.get_relative_speeds().vx,
-            self.drive.get_relative_speeds().vy,
-            Rotation2d(self.drive.get_relative_speeds().omega),
+            self.drive_handler.get_relative_speeds().vx,
+            self.drive_handler.get_relative_speeds().vy,
+            Rotation2d(self.drive_handler.get_relative_speeds().omega),
         )
         
         if not DriverStation.isAutonomous():
             self.field.getObject("trajectory").setPoses([])
         
         NetworkServer.getInstance().set_field("field", self.field)
+
+        self.drive_handler.periodic()
+
+    def autonomus_enable(self) -> None:
+        self.drive_handler.drive.autonomous_enable()
+
+    def autonomus_disable(self) -> None:
+        self.drive_handler.drive.autonomous_disable()

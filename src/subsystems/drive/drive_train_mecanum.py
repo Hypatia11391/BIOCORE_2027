@@ -18,7 +18,19 @@ from wpimath.kinematics import ChassisSpeeds, MecanumDriveKinematics, MecanumDri
 from wpimath.system.plant import DCMotor, LinearSystemId
 
 from src.network_server.network_server import NetworkServer
-from src.subsystems.drive.drive_train_constants import FRONT_LEFT_ID, FRONT_LEFT_LOCATION, FRONT_RIGHT_ID, FRONT_RIGHT_LOCATION, MAX_SPEED, REAR_LEFT_ID, REAR_LEFT_LOCATION, REAR_RIGHT_ID, REAR_RIGHT_LOCATION, WHEEL_CIRCUMFERENCE, WHEEL_GEAR_RATIO
+from src.subsystems.drive.drive_train_constants import (
+    FRONT_LEFT_ID,
+    FRONT_LEFT_LOCATION,
+    FRONT_RIGHT_ID,
+    FRONT_RIGHT_LOCATION,
+    MAX_SPEED,
+    REAR_LEFT_ID,
+    REAR_LEFT_LOCATION,
+    REAR_RIGHT_ID,
+    REAR_RIGHT_LOCATION,
+    WHEEL_CIRCUMFERENCE,
+    WHEEL_GEAR_RATIO,
+)
 
 
 class DriveTrainMecanum(Subsystem):
@@ -99,6 +111,10 @@ class DriveTrainMecanum(Subsystem):
         self.fr_feed_forward = SimpleMotorFeedforwardMeters(kS, kV, kA)
         self.rl_feed_forward = SimpleMotorFeedforwardMeters(kS, kV, kA)
         self.rr_feed_forward = SimpleMotorFeedforwardMeters(kS, kV, kA)
+        
+        self.wheel_positions = MecanumDriveWheelPositions()
+        
+        self.applied_outputs = [0.0, 0.0, 0.0, 0.0]
     
     def _init_simulation(self):
         self.battery_voltage = wpilib.RobotController.getBatteryVoltage()
@@ -201,6 +217,12 @@ class DriveTrainMecanum(Subsystem):
         self.left_rear_drive.setVoltage(rl_feed_forward_volts + rl_pid_volts)
         self.right_rear_drive.setVoltage(rr_feed_forward_volts + rr_pid_volts)
     
+    def autonomous_enable(self) -> None:
+        self.robot_drive.setSafetyEnabled(False)
+    
+    def autonomous_disable(self) -> None:
+        self.robot_drive.setSafetyEnabled(True)
+    
     @override
     def periodic(self) -> None:
         #if self.pose_estimator is not None:
@@ -220,19 +242,16 @@ class DriveTrainMecanum(Subsystem):
         #     )
         #     self.field.setRobotPose(self.pose_estimator.getEstimatedPosition().toPose2d())
         
-        if DriverStation.isAutonomous():
-            self.robot_drive.setSafetyEnabled(False)
-        else:
-            self.robot_drive.setSafetyEnabled(True)
+        self.applied_outputs = [
+            self.left_front_drive.getAppliedOutput(),
+            self.right_front_drive.getAppliedOutput(),
+            self.left_rear_drive.getAppliedOutput(),
+            self.right_rear_drive.getAppliedOutput(),
+        ]
         
         NetworkServer.getInstance().set_float_list(
             "drive-applied-output",
-            [
-                self.left_front_drive.getAppliedOutput(),
-                self.right_front_drive.getAppliedOutput(),
-                self.left_rear_drive.getAppliedOutput(),
-                self.right_rear_drive.getAppliedOutput(),
-            ],
+            self.applied_outputs,
         )
     
     @override
@@ -276,14 +295,12 @@ class DriveTrainMecanum(Subsystem):
         #self.navx_sim_yaw.set(self.navx_sim_yaw.get() - self.get_relative_speeds().omega * tm_diff * (180 / pi))
     
     def get_wheel_positions(self) -> MecanumDriveWheelPositions:
-        positions = MecanumDriveWheelPositions()
+        self.wheel_positions.frontLeft = self.left_front_encoder.getPosition()
+        self.wheel_positions.frontRight = self.right_front_encoder.getPosition()
+        self.wheel_positions.rearLeft = self.left_rear_encoder.getPosition()
+        self.wheel_positions.rearRight = self.right_rear_encoder.getPosition()
         
-        positions.frontLeft = self.left_front_encoder.getPosition()
-        positions.frontRight = self.right_front_encoder.getPosition()
-        positions.rearLeft = self.left_rear_encoder.getPosition()
-        positions.rearRight = self.right_rear_encoder.getPosition()
-        
-        return positions
+        return self.wheel_positions
     
     def get_wheel_speeds(self) -> MecanumDriveWheelSpeeds:
         return MecanumDriveWheelSpeeds(
