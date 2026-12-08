@@ -21,10 +21,6 @@ from src.commands.stop import StopCommand
 from src.navx.navx import Navx
 from src.network_server.network_server import NetworkServer
 from src.subsystems.drive.drive_train_mecanum import DriveTrainMecanum
-from src.subsystems.mechanisms.feed import Feed
-from src.subsystems.mechanisms.intake import Intake
-from src.subsystems.mechanisms.kicker import Kicker
-from src.subsystems.mechanisms.shooter import Shooter
 from src.subsystems.drive.drive_handler import DriveHandler
 
 
@@ -50,10 +46,6 @@ class RobotContainer:
         self.field = Field2d()
 
         self.drive_handler = DriveHandler(DriveTrainMecanum(self.pose_estimator, self.navx, self.field))
-        self.intake = Intake()
-        self.feed = Feed()
-        self.kicker = Kicker()
-        self.shooter = Shooter()
 
         self.controller_drive = Joystick(0)
         self.controller_operate = Joystick(1)
@@ -61,13 +53,13 @@ class RobotContainer:
         self.field = Field2d()
 
         self.drive_handler.get_dummy_translation().setDefaultCommand(DriveTelop(self.drive_handler, self.controller_drive))
-        self.shooter.setDefaultCommand(OperateTelop(
-            self.intake,
-            self.feed,
-            self.kicker,
-            self.shooter,
-            self.controller_operate,
-        ))
+        # self.shooter.setDefaultCommand(OperateTelop(
+        #     self.intake,
+        #     self.feed,
+        #     self.kicker,
+        #     self.shooter,
+        #     self.controller_operate,
+        # )) TODO: When possible replace
 
         self.autonomous_command = cmd.none()
 
