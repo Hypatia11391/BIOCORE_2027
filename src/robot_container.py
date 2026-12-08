@@ -35,18 +35,8 @@ class RobotContainer:
         #    drive_consts.REAR_LEFT_LOCATION,
         #    drive_consts.REAR_RIGHT_LOCATION,
         #)
-        #
+
         self.navx = Navx()
-        #
-        #self.pose_estimator = MecanumDrivePoseEstimator3d(
-        #    self.kinematics,
-        #    self.navx.get_full_rotation(),
-        #    MecanumDriveWheelPositions(),
-        #    consts.STARTING_POSE,
-        #)
-        #
-        #self.vision_server = VisionServer(self.pose_estimator)
-        #
         self.field = Field2d()
 
         self.drive_handler = DriveHandler(DriveTrainMecanum()
@@ -86,11 +76,6 @@ class RobotContainer:
         else:
             self.autonomous_command = cmd.none()
         return self.autonomous_command
-    
-    #def zero_pose(self) -> None:
-    #    self.pose_estimator.resetPose(consts.STARTING_POSE)
-    #    self.navx.zero_yaw()
-    #    self.drive.zero_encoder_positions()
     
     def periodic(self) -> None:
         self.pose_handler.periodic()
