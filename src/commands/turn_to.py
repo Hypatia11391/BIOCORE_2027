@@ -10,13 +10,14 @@ ANGLE_THRESHOLD = 5  # TODO: Tune
 
 
 class TurnToCommand(Command):
-    def __init__(self, target_angle: float, drive: DriveHandler, pose_estimator: MecanumDrivePoseEstimator3d, pid: PIDController, manual: bool = False):
+    def __init__(self, target_angle: float, drive: DriveHandler, pose_estimator: PoseHandler, pid: PIDController, frame_id, manual: bool = False):  # <--------- todo fix type import?
         self.target_angle = target_angle
         self.manual = manual
         
         self.drive = drive
         self.pose_estimator = pose_estimator
         self.pid = pid
+        self.frame_id = frame_id
         
         self.addRequirements(self.drive.get_dummy_translation(), self.drive.get_dummy_turn())
         
@@ -34,7 +35,7 @@ class TurnToCommand(Command):
     @override
     def execute(self):
         pid_out = self.pid.calculate(
-            self.pose_estimator.getEstimatedPosition().rotation().toRotation2d().degrees(),
+            self.pose_estimator.get_pose_2d(self.frame_id).rotation().toRotation2d().degrees(),
             self.target_angle,
         )
         
@@ -49,7 +50,7 @@ class TurnToCommand(Command):
     
     @override
     def isFinished(self) -> bool:
-        angle = self.pose_estimator.getEstimatedPosition().rotation().toRotation2d().degrees()
+        angle = self.pose_estimator.get_pose_2d(self.frame_id).rotation().toRotation2d().degrees()
         
         print(abs(angle - self.target_angle))
         return abs(angle - self.target_angle) < ANGLE_THRESHOLD
