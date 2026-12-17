@@ -20,14 +20,14 @@ RR_DRIVE_ID: int = 1
 RR_TURN_ID: int = 1
 RR_CANCODER_ID: int = 1
 
-DRIVE_GEAR_RATIO: float = 1  # TODO: Fill in constants
-TURN_GEAR_RATIO: float = 1
-WHEEL_RADIUS: meters = 1
+DRIVE_GEAR_RATIO: float = 6.02681
+TURN_GEAR_RATIO: float = 26.09
+WHEEL_RADIUS: meters = 0.1016
 
-FL_LOCATION: Translation2d = Translation2d(0.18415, 0.3175)
-FR_LOCATION: Translation2d = Translation2d(0.18415, -0.3175)
-RL_LOCATION: Translation2d = Translation2d(-0.18415, 0.3175)
-RR_LOCATION: Translation2d = Translation2d(-0.18415, -0.3175)
+FL_LOCATION: Translation2d = Translation2d(0.78, 0.885)
+FR_LOCATION: Translation2d = Translation2d(0.78, -0.885)
+RL_LOCATION: Translation2d = Translation2d(-0.78, 0.885)
+RR_LOCATION: Translation2d = Translation2d(-0.78, -0.885)
 
 # Phoenix 6 CANcoder magnet offsets are measured in rotations.
 FL_CANCODER_OFFSET: float = 0
@@ -35,25 +35,25 @@ FR_CANCODER_OFFSET: float = 0
 RL_CANCODER_OFFSET: float = 0
 RR_CANCODER_OFFSET: float = 0
 
-DRIVE_K_P: float = 1
-DRIVE_K_I: float = 1
-DRIVE_K_D: float = 1
+DRIVE_K_P: float = 0
+DRIVE_K_I: float = 0
+DRIVE_K_D: float = 0
 
-DRIVE_K_S: float = 1
-DRIVE_K_V: float = 1
-DRIVE_K_A: float = 1
+DRIVE_K_S: float = 0
+DRIVE_K_V: float = 2
+DRIVE_K_A: float = 0.2
 
-TURN_K_P: float = 1
-TURN_K_I: float = 1
-TURN_K_D: float = 1
+TURN_K_P: float = 0  # If having turning issues increase
+TURN_K_I: float = 0
+TURN_K_D: float = 0
 
-TURN_K_S: float = 1
-TURN_K_V: float = 1
-TURN_K_A: float = 1
+TURN_K_S: float = 0
+TURN_K_V: float = 0.4
+TURN_K_A: float = 0.02
 
 PATH_PLANNER_DRIVE_CONTROLLER: PPHolonomicDriveController = PPHolonomicDriveController(
     PIDConstants(0.0, 0.0, 0.0),
     PIDConstants(0.0, 0.0, 0.0),
 )
 
-MAX_LINEAR_SPEED: meters_per_second = 1
+MAX_LINEAR_SPEED: meters_per_second = 5
