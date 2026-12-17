@@ -5,20 +5,20 @@ from wpimath.units import meters, meters_per_second
 from pathplannerlib.controller import PIDConstants, PPHolonomicDriveController
 
 FL_DRIVE_ID: int = 1
-FL_TURN_ID: int = 1
-FL_CANCODER_ID: int = 1
+FL_TURN_ID: int = 2
+FL_CANCODER_ID: int = 3
 
-FR_DRIVE_ID: int = 1
-FR_TURN_ID: int = 1
-FR_CANCODER_ID: int = 1
+FR_DRIVE_ID: int = 4
+FR_TURN_ID: int = 5
+FR_CANCODER_ID: int = 6
 
-RL_DRIVE_ID: int = 1
-RL_TURN_ID: int = 1
-RL_CANCODER_ID: int = 1
+RL_DRIVE_ID: int = 7
+RL_TURN_ID: int = 8
+RL_CANCODER_ID: int = 9
 
-RR_DRIVE_ID: int = 1
-RR_TURN_ID: int = 1
-RR_CANCODER_ID: int = 1
+RR_DRIVE_ID: int = 10
+RR_TURN_ID: int = 11
+RR_CANCODER_ID: int = 12
 
 DRIVE_GEAR_RATIO: float = 1  # TODO: Fill in constants
 TURN_GEAR_RATIO: float = 1

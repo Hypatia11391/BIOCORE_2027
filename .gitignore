@@ -10,3 +10,5 @@ simgui*.json
 networktables.json
 
 *output*
+
+ctre_sim/
