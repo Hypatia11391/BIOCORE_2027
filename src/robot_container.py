@@ -20,13 +20,13 @@ from src.commands.turn_to import TurnToCommand
 from src.commands.stop import StopCommand
 from src.navx.navx import Navx
 from src.network_server.network_server import NetworkServer
+from src.network_server.interactive_console import start_interactive_console
 from src.subsystems.drive.drive_train_mecanum import DriveTrainMecanum
 from src.subsystems.drive.drive_handler import DriveHandler
 
 
 class RobotContainer:
-
-    def __init__(self):
+    def __init__(self, robot):
         self.kinematics = MecanumDriveKinematics(
             drive_consts.FRONT_LEFT_LOCATION,
             drive_consts.FRONT_RIGHT_LOCATION,
@@ -66,9 +66,10 @@ class RobotContainer:
         NetworkServer.getInstance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
 
         PathPlannerLogging.setLogActivePathCallback(lambda poses: self.field.getObject("trajectory").setPoses(poses))
+        
+        start_interactive_console(locals = {"robot": robot})
 
     def get_autonomous_command(self) -> Command:
-
         command_str = NetworkServer.getInstance().get_string("selected-auto")
 
         print(command_str)

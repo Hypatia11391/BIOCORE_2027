@@ -9,7 +9,7 @@ class Robot(wpilib.TimedRobot):
     def robotInit(self):
         print("INFO: Robot initiation sequence")
         
-        self.robot_container = RobotContainer()
+        self.robot_container = RobotContainer(self)
         
         self.autonomous_command = self.robot_container.get_autonomous_command()
     
