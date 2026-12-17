@@ -43,13 +43,13 @@ DRIVE_K_S: float = 1
 DRIVE_K_V: float = 1
 DRIVE_K_A: float = 1
 
-TURN_K_P: float = 1
-TURN_K_I: float = 1
-TURN_K_D: float = 1
+TURN_K_P: float = 0
+TURN_K_I: float = 0
+TURN_K_D: float = 0
 
-TURN_K_S: float = 1
+TURN_K_S: float = 0
 TURN_K_V: float = 1
-TURN_K_A: float = 1
+TURN_K_A: float = 0.25
 
 PATH_PLANNER_DRIVE_CONTROLLER: PPHolonomicDriveController = PPHolonomicDriveController(
     PIDConstants(0.0, 0.0, 0.0),

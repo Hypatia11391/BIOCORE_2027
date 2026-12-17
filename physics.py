@@ -11,11 +11,10 @@ class PhysicsEngine:
         self.robot = robot
         self.kinematics = robot.robot_container.kinematics
         
-        self.navx_sim = SimDeviceSim("navX-Sensor[0]")
+        self.navx_sim = SimDeviceSim("navX-Sensor[4]")
         self.navx_yaw = self.navx_sim.getDouble("Yaw")
     
     def update_sim(self, now: float, tm_diff: float):
-        unmanaged.feed_enable(0.1)
         module_states = (
             self.robot.robot_container.drive_handler.drive.fl_module.get_state(),
             self.robot.robot_container.drive_handler.drive.fr_module.get_state(),
@@ -27,3 +26,4 @@ class PhysicsEngine:
         
         pose = self.physics_controller.drive(chassis_speeds, tm_diff)
         self.navx_yaw.set(-pose.rotation().degrees())
+        print(f"omega={chassis_speeds.omega:.3f} tm_diff={tm_diff:.4f} pose_deg={pose.rotation().degrees():.3f}")

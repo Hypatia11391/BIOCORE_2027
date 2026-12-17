@@ -134,6 +134,7 @@ class SwerveModule:
         return voltage - copysign(k_s, voltage)
     
     def update_sim(self, dt: float = 0.020) -> None:
+        print(self.desired_state, self.get_state())
         battery_v = RobotController.getBatteryVoltage() or 12.0
         
         drive_sim_state = self.drive_motor.sim_state
@@ -156,11 +157,15 @@ class SwerveModule:
         drive_sim_state.set_rotor_velocity(drive_vel_mps * drive_ratio)
         
         turn_v = self._apply_friction(turn_sim_state.motor_voltage, consts.TURN_K_S, self.turn_sim.getOutput(1))
+        print(turn_sim_state.motor_voltage, turn_v)
         self.turn_sim.setInput([turn_v])
         self.turn_sim.update(dt)
         
-        turn_pos_rot = self.turn_sim.getOutput(0)
-        turn_vel_rps = self.turn_sim.getOutput(1)
+        turn_pos_rad = self.turn_sim.getOutput(0)
+        turn_vel_radps = self.turn_sim.getOutput(1)
+        
+        turn_pos_rot = turn_pos_rad / (2.0 * pi)
+        turn_vel_rps = turn_vel_radps / (2.0 * pi)
         
         cancoder_sim_state.set_raw_position(turn_pos_rot)
         cancoder_sim_state.set_velocity(turn_vel_rps)
