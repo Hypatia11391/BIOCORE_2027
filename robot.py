@@ -16,17 +16,14 @@ class Robot(wpilib.TimedRobot):
     def autonomousInit(self) -> None:
         self.autonomous_command = self.robot_container.get_autonomous_command()
         
-        self.robot_container.autonomus_enable()
-        
         CommandScheduler.getInstance().schedule(self.autonomous_command)
     
     def autonomousPeriodic(self) -> None:
         pass
     
     def teleopInit(self) -> None:
-        self.autonomous_command.cancel()
-        self.robot_container.zero_pose()
-        self.robot_container.autonomus_disable()
+        if CommandScheduler.getInstance().isScheduled(self.autonomous_command):
+            self.autonomous_command.cancel()
     
     def teleopPeriodic(self) -> None:
         pass
