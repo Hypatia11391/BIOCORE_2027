@@ -1,3 +1,5 @@
+import time
+
 from pyfrc.physics.core import PhysicsInterface
 from wpilib.simulation import SimDeviceSim
 from phoenix6 import unmanaged
@@ -26,4 +28,3 @@ class PhysicsEngine:
         
         pose = self.physics_controller.drive(chassis_speeds, tm_diff)
         self.navx_yaw.set(-pose.rotation().degrees())
-        print(f"omega={chassis_speeds.omega:.3f} tm_diff={tm_diff:.4f} pose_deg={pose.rotation().degrees():.3f}")

@@ -35,9 +35,7 @@ class DriveTelop(Command):
         forward_speed = -self.get_controller_axis(1)
         strafe_speed = self.get_controller_axis(0)
         turn_speed = -self.get_controller_axis(4)
-        
-        print(forward_speed, strafe_speed, turn_speed)
-        
+                
         forward_speed = 0 if abs(forward_speed) < 0.05 else forward_speed
         strafe_speed = 0 if abs(strafe_speed) < 0.05 else strafe_speed
         turn_speed = 0 if abs(turn_speed) < 0.05 else turn_speed

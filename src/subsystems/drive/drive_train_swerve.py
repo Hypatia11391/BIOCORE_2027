@@ -145,7 +145,6 @@ class DriveTrainSwerve(Subsystem):
         
         if self.pose_estimator is not None:
             self.pose_estimator.update(self.navx.get_full_rotation(), self.get_module_positions())
-            print(self.pose_estimator.getEstimatedPosition())
         
         if RobotBase.isSimulation():
             self.fl_module.update_sim()

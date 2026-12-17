@@ -48,6 +48,16 @@ class SwerveModule:
             consts.TURN_K_A,
         )
         self.turn_sim = LinearSystemSim_2_1_2(turn_plant)
+        
+        self.drive_sim_state = self.drive_motor.sim_state
+        self.turn_sim_state = self.turn_motor.sim_state
+        self.cancoder_sim_state = self.cancoder.sim_state
+        
+        self.drive_sim_state.set_supply_voltage(12.0)
+        self.turn_sim_state.set_supply_voltage(12.0)
+        self.cancoder_sim_state.set_supply_voltage(12.0)
+        
+        self.drive_ratio = consts.DRIVE_GEAR_RATIO / (2.0 * pi * consts.WHEEL_RADIUS)
     
     def setDesiredState(self, desired_state: SwerveModuleState) -> None:
         self.desired_state = desired_state
@@ -134,41 +144,36 @@ class SwerveModule:
         return voltage - copysign(k_s, voltage)
     
     def update_sim(self, dt: float = 0.020) -> None:
-        print(self.desired_state, self.get_state())
-        battery_v = RobotController.getBatteryVoltage() or 12.0
-        
-        drive_sim_state = self.drive_motor.sim_state
-        turn_sim_state = self.turn_motor.sim_state
-        cancoder_sim_state = self.cancoder.sim_state
-        
-        drive_sim_state.set_supply_voltage(battery_v)
-        turn_sim_state.set_supply_voltage(battery_v)
-        cancoder_sim_state.set_supply_voltage(battery_v)
-        
-        drive_v = self._apply_friction(drive_sim_state.motor_voltage, consts.DRIVE_K_S, self.drive_sim.getOutput(1))
-        self.drive_sim.setInput([drive_v])
-        self.drive_sim.update(dt)
-        
-        drive_pos_m = self.drive_sim.getOutput(0)
+        drive_voltage = self.drive_sim_state.motor_voltage
         drive_vel_mps = self.drive_sim.getOutput(1)
         
-        drive_ratio = consts.DRIVE_GEAR_RATIO / (2.0 * pi * consts.WHEEL_RADIUS)
-        drive_sim_state.set_raw_rotor_position(drive_pos_m * drive_ratio)
-        drive_sim_state.set_rotor_velocity(drive_vel_mps * drive_ratio)
+        if drive_voltage != 0.0 or abs(drive_vel_mps) > 1e-4:
+            drive_v = self._apply_friction(drive_voltage, consts.DRIVE_K_S, drive_vel_mps)
+            self.drive_sim.setInput([drive_v])
+            self.drive_sim.update(dt)
+            
+            drive_pos_m = self.drive_sim.getOutput(0)
+            drive_vel_mps = self.drive_sim.getOutput(1)
+            
+            self.drive_sim_state.set_raw_rotor_position(drive_pos_m * self.drive_ratio)
+            self.drive_sim_state.set_rotor_velocity(drive_vel_mps * self.drive_ratio)
         
-        turn_v = self._apply_friction(turn_sim_state.motor_voltage, consts.TURN_K_S, self.turn_sim.getOutput(1))
-        print(turn_sim_state.motor_voltage, turn_v)
-        self.turn_sim.setInput([turn_v])
-        self.turn_sim.update(dt)
-        
-        turn_pos_rad = self.turn_sim.getOutput(0)
+        turn_voltage = self.turn_sim_state.motor_voltage
         turn_vel_radps = self.turn_sim.getOutput(1)
         
-        turn_pos_rot = turn_pos_rad / (2.0 * pi)
-        turn_vel_rps = turn_vel_radps / (2.0 * pi)
-        
-        cancoder_sim_state.set_raw_position(turn_pos_rot)
-        cancoder_sim_state.set_velocity(turn_vel_rps)
-        
-        turn_sim_state.set_raw_rotor_position(turn_pos_rot * consts.TURN_GEAR_RATIO)
-        turn_sim_state.set_rotor_velocity(turn_vel_rps * consts.TURN_GEAR_RATIO)
+        if turn_voltage != 0.0 or abs(turn_vel_radps) > 1e-4:
+            turn_v = self._apply_friction(turn_voltage, consts.TURN_K_S, turn_vel_radps)
+            self.turn_sim.setInput([turn_v])
+            self.turn_sim.update(dt)
+            
+            turn_pos_rad = self.turn_sim.getOutput(0)
+            turn_vel_radps = self.turn_sim.getOutput(1)
+            
+            turn_pos_rot = turn_pos_rad / (2.0 * pi)
+            turn_vel_rps = turn_vel_radps / (2.0 * pi)
+            
+            self.cancoder_sim_state.set_raw_position(turn_pos_rot)
+            self.cancoder_sim_state.set_velocity(turn_vel_rps)
+            
+            self.turn_sim_state.set_raw_rotor_position(turn_pos_rot * consts.TURN_GEAR_RATIO)
+            self.turn_sim_state.set_rotor_velocity(turn_vel_rps * consts.TURN_GEAR_RATIO)
