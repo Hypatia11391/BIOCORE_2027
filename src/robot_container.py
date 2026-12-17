@@ -101,11 +101,11 @@ class RobotContainer:
         
         relative_speeds = self.drive_handler.get_relative_speeds()
         self.field.setRobotPose(self.pose_estimator.getEstimatedPosition().toPose2d())
-        # self.field.getObject("velocity").setPose(
-        #     relative_speeds.vx,
-        #     relative_speeds.vy,
-        #     Rotation2d(relative_speeds.omega),
-        # )
+        
+        NetworkServer.getInstance().set_float_list(
+            "robot-velocity",
+            [1],
+        )
         
         if not DriverStation.isAutonomous():
             self.field.getObject("trajectory").setPoses([])

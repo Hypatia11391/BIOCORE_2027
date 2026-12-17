@@ -51,6 +51,7 @@ class NetworkServer:
         if key not in self.double_list_publishers:
             self.double_list_publishers[key] = self.table.getDoubleArrayTopic(key).publish(self.options)
         
+        print("Setting float list: ", key)
         self.double_list_publishers[key].set(list(value))
     
     def set_string_list(self, key: str, list: list[str]):
