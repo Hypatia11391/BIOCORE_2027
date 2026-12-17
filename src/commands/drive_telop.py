@@ -35,7 +35,7 @@ class DriveTelop(Command):
         forward_speed = -self.get_controller_axis(1)
         strafe_speed = self.get_controller_axis(0)
         turn_speed = -self.get_controller_axis(4)
-        
+                
         forward_speed = 0 if abs(forward_speed) < 0.05 else forward_speed
         strafe_speed = 0 if abs(strafe_speed) < 0.05 else strafe_speed
         turn_speed = 0 if abs(turn_speed) < 0.05 else turn_speed
@@ -57,7 +57,7 @@ class DriveTelop(Command):
     def isFinished(self) -> bool:
         return False
     
-    def get_controller_axis(self, axis):
+    def get_controller_axis(self, axis) -> float:
         if not DriverStation.isTeleopEnabled():
             return 0
         if self.controller.getAxisCount() == 0 and RobotBase.isSimulation():

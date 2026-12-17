@@ -9,7 +9,7 @@ from commands2 import Subsystem
 from pathplannerlib.auto import AutoBuilder
 from pathplannerlib.config import RobotConfig
 from pathplannerlib.util import DriveFeedforwards
-from wpilib import DriverStation
+from wpilib import DriverStation, RobotBase
 
 from typing import override
 
@@ -145,3 +145,9 @@ class DriveTrainSwerve(Subsystem):
         
         if self.pose_estimator is not None:
             self.pose_estimator.update(self.navx.get_full_rotation(), self.get_module_positions())
+        
+        if RobotBase.isSimulation():
+            self.fl_module.update_sim()
+            self.fr_module.update_sim()
+            self.rl_module.update_sim()
+            self.rr_module.update_sim()
