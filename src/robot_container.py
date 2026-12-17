@@ -6,7 +6,7 @@ from commands2.cmd import runOnce
 from pathplannerlib.auto import PathPlannerAuto
 from pathplannerlib.logging import PathPlannerLogging
 from pathplannerlib.path import PathConstraints
-from wpilib import DriverStation, Field2d, Joystick
+from wpilib import DriverStation, Field2d, Joystick, SmartDashboard
 from wpimath.estimator import SwerveDrive4PoseEstimator3d
 from wpimath.geometry import Rotation2d, Translation3d, Pose2d
 from wpimath.kinematics import SwerveDrive4Kinematics, MecanumDriveWheelPositions
@@ -101,15 +101,16 @@ class RobotContainer:
         
         relative_speeds = self.drive_handler.get_relative_speeds()
         self.field.setRobotPose(self.pose_estimator.getEstimatedPosition().toPose2d())
-        self.field.getObject("velocity").setPose(
-            relative_speeds.vx,
-            relative_speeds.vy,
-            Rotation2d(relative_speeds.omega),
-        )
+        # self.field.getObject("velocity").setPose(
+        #     relative_speeds.vx,
+        #     relative_speeds.vy,
+        #     Rotation2d(relative_speeds.omega),
+        # )
         
         if not DriverStation.isAutonomous():
             self.field.getObject("trajectory").setPoses([])
         
         NetworkServer.getInstance().set_field("field", self.field, relative_speeds)
+        SmartDashboard.putData("Field", self.field)
         
         self.drive_handler.periodic()
