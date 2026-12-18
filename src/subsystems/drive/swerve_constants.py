@@ -39,16 +39,16 @@ DRIVE_K_P: float = 0
 DRIVE_K_I: float = 0
 DRIVE_K_D: float = 0
 
-DRIVE_K_S: float = 0
-DRIVE_K_V: float = 2
+DRIVE_K_S: float = 0.6
+DRIVE_K_V: float = 1.5
 DRIVE_K_A: float = 0.2
 
 TURN_K_P: float = 0  # If having turning issues increase
 TURN_K_I: float = 0
 TURN_K_D: float = 0
 
-TURN_K_S: float = 0
-TURN_K_V: float = 0.4
+TURN_K_S: float = 0.6
+TURN_K_V: float = 0.1
 TURN_K_A: float = 0.02
 
 PATH_PLANNER_DRIVE_CONTROLLER: PPHolonomicDriveController = PPHolonomicDriveController(
@@ -57,3 +57,5 @@ PATH_PLANNER_DRIVE_CONTROLLER: PPHolonomicDriveController = PPHolonomicDriveCont
 )
 
 MAX_LINEAR_SPEED: meters_per_second = 5
+TURN_MAX_VELOCITY: float = 5
+TURN_MAX_ACCELERATION: float = 3.0

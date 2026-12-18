@@ -7,7 +7,7 @@ from wpimath.kinematics import SwerveModuleState, SwerveModulePosition
 from phoenix6.hardware import TalonFX, CANcoder
 from phoenix6.configs import TalonFXConfiguration, CANcoderConfiguration
 from phoenix6.signals import NeutralModeValue, FeedbackSensorSourceValue
-from phoenix6.controls import VelocityVoltage, PositionVoltage
+from phoenix6.controls import VelocityVoltage, MotionMagicVoltage
 from wpimath.controller import SimpleMotorFeedforwardMeters
 from wpimath.system.plant import LinearSystemId
 from phoenix6 import BaseStatusSignal
@@ -29,7 +29,7 @@ class SwerveModule:
         self.config_motors(cancoder_offset)
         
         self.drive_velocity_requester = VelocityVoltage(0.0)
-        self.turn_position_requester = PositionVoltage(0.0)
+        self.turn_position_requester = MotionMagicVoltage(0.0)
         
         if RobotBase.isSimulation():
             self.init_sim()
@@ -98,6 +98,8 @@ class SwerveModule:
         turn_config.closed_loop_general.continuous_wrap = True
         turn_config.feedback.feedback_remote_sensor_id = self.cancoder.device_id
         turn_config.feedback.feedback_sensor_source = FeedbackSensorSourceValue.REMOTE_CANCODER
+        turn_config.motion_magic.motion_magic_cruise_velocity = consts.TURN_MAX_VELOCITY
+        turn_config.motion_magic.motion_magic_acceleration = consts.TURN_MAX_ACCELERATION
         
         turn_config.slot0.k_p = consts.TURN_K_P
         turn_config.slot0.k_i = consts.TURN_K_I
@@ -139,11 +141,14 @@ class SwerveModule:
         return status.is_ok()
     
     def _apply_friction(self, voltage: float, k_s: float, velocity: float) -> float:
-        if abs(voltage) <= k_s and abs(velocity) < 1e-4:
+        if abs(voltage) - k_s <= 1e-4:
             return 0.0
+        print(voltage - copysign(k_s, voltage), voltage, k_s, velocity)
         return voltage - copysign(k_s, voltage)
     
     def update_sim(self, dt: float = 0.020) -> None:
+        print(self.desired_state, self.get_state())
+        print(self.turn_position_signal.value)
         drive_voltage = self.drive_sim_state.motor_voltage
         drive_vel_mps = self.drive_sim.getOutput(1)
         
@@ -169,8 +174,8 @@ class SwerveModule:
             turn_pos_rad = self.turn_sim.getOutput(0)
             turn_vel_radps = self.turn_sim.getOutput(1)
             
-            turn_pos_rot = turn_pos_rad / (2.0 * pi)
-            turn_vel_rps = turn_vel_radps / (2.0 * pi)
+            turn_pos_rot = turn_pos_rad
+            turn_vel_rps = turn_vel_radps
             
             self.cancoder_sim_state.set_raw_position(turn_pos_rot)
             self.cancoder_sim_state.set_velocity(turn_vel_rps)

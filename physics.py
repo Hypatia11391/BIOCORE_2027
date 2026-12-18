@@ -26,5 +26,7 @@ class PhysicsEngine:
         
         chassis_speeds = self.kinematics.toChassisSpeeds(module_states)
         
+        print(chassis_speeds)
+        
         pose = self.physics_controller.drive(chassis_speeds, tm_diff)
         self.navx_yaw.set(-pose.rotation().degrees())
