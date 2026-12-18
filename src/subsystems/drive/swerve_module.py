@@ -1,15 +1,16 @@
 from math import pi, copysign
 
-from wpilib import RobotBase, RobotController
+from wpilib import RobotBase, DriverStation
 from wpilib.simulation import LinearSystemSim_2_1_2
 from wpimath.geometry import Rotation2d
 from wpimath.kinematics import SwerveModuleState, SwerveModulePosition
 from phoenix6.hardware import TalonFX, CANcoder
 from phoenix6.configs import TalonFXConfiguration, CANcoderConfiguration
 from phoenix6.signals import NeutralModeValue, FeedbackSensorSourceValue
-from phoenix6.controls import VelocityVoltage, MotionMagicVoltage
-from wpimath.controller import SimpleMotorFeedforwardMeters
-from wpimath.system.plant import LinearSystemId
+from phoenix6.controls import VelocityVoltage, PositionVoltage
+from wpimath.system.plant import LinearSystemId, DCMotor
+from wpimath.trajectory import TrapezoidProfile
+from wpilib.simulation import DCMotorSim
 from phoenix6 import BaseStatusSignal
 
 import src.subsystems.drive.swerve_constants as consts
@@ -29,7 +30,10 @@ class SwerveModule:
         self.config_motors(cancoder_offset)
         
         self.drive_velocity_requester = VelocityVoltage(0.0)
-        self.turn_position_requester = MotionMagicVoltage(0.0)
+        self.turn_position_requester = PositionVoltage(0.0)
+        
+        self.turn_position_signal.refresh()
+        self.turn_profile_state = TrapezoidProfile.State(self.turn_position_signal.value, 0.0)
         
         if RobotBase.isSimulation():
             self.init_sim()
@@ -37,17 +41,13 @@ class SwerveModule:
         self.desired_state = SwerveModuleState()
     
     def init_sim(self) -> None:
-        drive_plant = LinearSystemId.DCMotorSystem(
-            consts.DRIVE_K_V,
-            consts.DRIVE_K_A,
-        )
-        self.drive_sim = LinearSystemSim_2_1_2(drive_plant)
+        self.drive_gearbox = DCMotor.krakenX60()
+        self.drive_plant = LinearSystemId.DCMotorSystem(self.drive_gearbox, consts.DRIVE_J, consts.DRIVE_GEAR_RATIO)
+        self.drive_sim = DCMotorSim(self.drive_plant, self.drive_gearbox)
         
-        turn_plant = LinearSystemId.DCMotorSystem(
-            consts.TURN_K_V,
-            consts.TURN_K_A,
-        )
-        self.turn_sim = LinearSystemSim_2_1_2(turn_plant)
+        self.turn_gearbox = DCMotor.krakenX44()
+        self.turn_plant = LinearSystemId.DCMotorSystem(self.turn_gearbox, consts.TURN_J, consts.TURN_GEAR_RATIO)
+        self.turn_sim = DCMotorSim(self.turn_plant, self.turn_gearbox)
         
         self.drive_sim_state = self.drive_motor.sim_state
         self.turn_sim_state = self.turn_motor.sim_state
@@ -60,11 +60,15 @@ class SwerveModule:
         self.drive_ratio = consts.DRIVE_GEAR_RATIO / (2.0 * pi * consts.WHEEL_RADIUS)
     
     def setDesiredState(self, desired_state: SwerveModuleState) -> None:
-        self.desired_state = desired_state
-        self.desired_state.optimize(Rotation2d.fromRotations(self.turn_position_signal.value))
+        current_rot = self.turn_position_signal.value
+        current_angle = Rotation2d.fromRotations(current_rot)
+        
+        self.desired_state = SwerveModuleState(desired_state.speed, desired_state.angle)  # Create copy not to affect caller
+        self.desired_state.optimize(current_angle)
+        self.desired_state.speed *= (self.desired_state.angle - current_angle).cos()
         
         self.drive_motor.set_control(self.drive_velocity_requester.with_velocity(self.desired_state.speed))
-        self.turn_motor.set_control(self.turn_position_requester.with_position(self.desired_state.angle.radians() / (2.0 * pi)))
+        self.turn_motor.set_control(self.turn_position_requester.with_position(self.desired_state.angle.degrees() / 360))
     
     def config_motors(self, cancoder_offset: float) -> None:
         cancoder_config = CANcoderConfiguration()  # TODO: might need more config, cw vs ccw and sensor range
@@ -98,8 +102,6 @@ class SwerveModule:
         turn_config.closed_loop_general.continuous_wrap = True
         turn_config.feedback.feedback_remote_sensor_id = self.cancoder.device_id
         turn_config.feedback.feedback_sensor_source = FeedbackSensorSourceValue.REMOTE_CANCODER
-        turn_config.motion_magic.motion_magic_cruise_velocity = consts.TURN_MAX_VELOCITY
-        turn_config.motion_magic.motion_magic_acceleration = consts.TURN_MAX_ACCELERATION
         
         turn_config.slot0.k_p = consts.TURN_K_P
         turn_config.slot0.k_i = consts.TURN_K_I
@@ -140,45 +142,38 @@ class SwerveModule:
         )
         return status.is_ok()
     
-    def _apply_friction(self, voltage: float, k_s: float, velocity: float) -> float:
-        if abs(voltage) - k_s <= 1e-4:
-            return 0.0
-        print(voltage - copysign(k_s, voltage), voltage, k_s, velocity)
-        return voltage - copysign(k_s, voltage)
+    def apply_friction(self, voltage: float, k_s: float, velocity: float) -> float:
+        if abs(velocity) < 0.05:
+            if abs(voltage) <= k_s:
+                return 0.0
+            return voltage - copysign(k_s, voltage)
+        return voltage - copysign(k_s, velocity)
     
-    def update_sim(self, dt: float = 0.020) -> None:
-        print(self.desired_state, self.get_state())
-        print(self.turn_position_signal.value)
+    def update_sim(self, dt=0.02) -> None:
         drive_voltage = self.drive_sim_state.motor_voltage
-        drive_vel_mps = self.drive_sim.getOutput(1)
         
-        if drive_voltage != 0.0 or abs(drive_vel_mps) > 1e-4:
-            drive_v = self._apply_friction(drive_voltage, consts.DRIVE_K_S, drive_vel_mps)
-            self.drive_sim.setInput([drive_v])
-            self.drive_sim.update(dt)
-            
-            drive_pos_m = self.drive_sim.getOutput(0)
-            drive_vel_mps = self.drive_sim.getOutput(1)
-            
-            self.drive_sim_state.set_raw_rotor_position(drive_pos_m * self.drive_ratio)
-            self.drive_sim_state.set_rotor_velocity(drive_vel_mps * self.drive_ratio)
+        self.drive_sim.setInputVoltage(drive_voltage)
+        self.drive_sim.update(dt)
+        
+        drive_pos_rot = self.drive_sim.getAngularPosition() / (2 * pi) * consts.DRIVE_GEAR_RATIO
+        drive_rot_per_sec = self.drive_sim.getAngularVelocity() / (2 * pi) * consts.DRIVE_GEAR_RATIO
+        
+        self.drive_sim_state.set_raw_rotor_position(drive_pos_rot)
+        self.drive_sim_state.set_rotor_velocity(drive_rot_per_sec)
         
         turn_voltage = self.turn_sim_state.motor_voltage
-        turn_vel_radps = self.turn_sim.getOutput(1)
         
-        if turn_voltage != 0.0 or abs(turn_vel_radps) > 1e-4:
-            turn_v = self._apply_friction(turn_voltage, consts.TURN_K_S, turn_vel_radps)
-            self.turn_sim.setInput([turn_v])
-            self.turn_sim.update(dt)
-            
-            turn_pos_rad = self.turn_sim.getOutput(0)
-            turn_vel_radps = self.turn_sim.getOutput(1)
-            
-            turn_pos_rot = turn_pos_rad
-            turn_vel_rps = turn_vel_radps
-            
-            self.cancoder_sim_state.set_raw_position(turn_pos_rot)
-            self.cancoder_sim_state.set_velocity(turn_vel_rps)
-            
-            self.turn_sim_state.set_raw_rotor_position(turn_pos_rot * consts.TURN_GEAR_RATIO)
-            self.turn_sim_state.set_rotor_velocity(turn_vel_rps * consts.TURN_GEAR_RATIO)
+        self.turn_sim.setInputVoltage(turn_voltage)
+        self.turn_sim.update(dt)
+        
+        turn_pos_rot = self.turn_sim.getAngularPosition() / (2 * pi) * consts.TURN_GEAR_RATIO
+        turn_rot_per_sec = self.turn_sim.getAngularVelocity() / (2 * pi) * consts.TURN_GEAR_RATIO
+        
+        turn_mech_rot = self.turn_sim.getAngularPosition() / (2 * pi)
+        turn_mech_rps = self.turn_sim.getAngularVelocity() / (2 * pi)
+        
+        self.cancoder_sim_state.set_raw_position(turn_mech_rot)
+        self.cancoder_sim_state.set_velocity(turn_mech_rps)
+        
+        self.turn_sim_state.set_raw_rotor_position(turn_pos_rot)
+        self.turn_sim_state.set_rotor_velocity(turn_rot_per_sec)

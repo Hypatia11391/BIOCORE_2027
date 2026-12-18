@@ -1,6 +1,4 @@
-import src.subsystems.drive.swerve_constants as consts
-from src.subsystems.drive.swerve_module import SwerveModule
-from src.navx.navx import Navx
+from typing import override
 
 from wpimath.kinematics import ChassisSpeeds, SwerveDrive4Kinematics, SwerveModuleState, SwerveModulePosition
 from wpimath.geometry import Pose2d, Pose3d
@@ -11,7 +9,9 @@ from pathplannerlib.config import RobotConfig
 from pathplannerlib.util import DriveFeedforwards
 from wpilib import DriverStation, RobotBase
 
-from typing import override
+import src.subsystems.drive.swerve_constants as consts
+from src.subsystems.drive.swerve_module import SwerveModule
+from src.navx.navx import Navx
 
 
 class DriveTrainSwerve(Subsystem):

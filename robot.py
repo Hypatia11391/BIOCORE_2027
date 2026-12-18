@@ -1,5 +1,8 @@
+import time
+
 import wpilib
 from commands2 import CommandScheduler
+from wpilib.simulation import pauseTiming, resumeTiming, stepTiming
 
 from src.network_server.network_server import NetworkServer
 from src.robot_container import RobotContainer
@@ -39,6 +42,7 @@ class Robot(wpilib.TimedRobot):
     
     def robotPeriodic(self) -> None:
         CommandScheduler.getInstance().run()
+        
         NetworkServer.getInstance().set_float("v", wpilib.RobotController.getBatteryVoltage())
         
         self.robot_container.periodic()

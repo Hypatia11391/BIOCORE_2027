@@ -1,7 +1,7 @@
 import time
 
 from pyfrc.physics.core import PhysicsInterface
-from wpilib.simulation import SimDeviceSim
+from wpilib.simulation import SimDeviceSim, pauseTiming, stepTiming
 from phoenix6 import unmanaged
 
 from robot import Robot
@@ -25,8 +25,6 @@ class PhysicsEngine:
         )
         
         chassis_speeds = self.kinematics.toChassisSpeeds(module_states)
-        
-        print(chassis_speeds)
         
         pose = self.physics_controller.drive(chassis_speeds, tm_diff)
         self.navx_yaw.set(-pose.rotation().degrees())
