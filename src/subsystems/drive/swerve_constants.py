@@ -27,10 +27,10 @@ TURN_GEAR_RATIO: float = 26.09
 WHEEL_RADIUS: meters = 0.0508
 WHEEL_DIAMETER: meters = WHEEL_RADIUS * 2
 
-FL_LOCATION: Translation2d = Translation2d(0.78, 0.885)
-FR_LOCATION: Translation2d = Translation2d(0.78, -0.885)
-RL_LOCATION: Translation2d = Translation2d(-0.78, 0.885)
-RR_LOCATION: Translation2d = Translation2d(-0.78, -0.885)
+FL_LOCATION: Translation2d = Translation2d(0.39, 0.4425)
+FR_LOCATION: Translation2d = Translation2d(0.39, -0.4425)
+RL_LOCATION: Translation2d = Translation2d(-0.39, 0.4425)
+RR_LOCATION: Translation2d = Translation2d(-0.39, -0.4425)
 
 # Phoenix 6 CANcoder magnet offsets are measured in rotations.
 FL_CANCODER_OFFSET: float = 0
