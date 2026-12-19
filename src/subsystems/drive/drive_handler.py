@@ -5,9 +5,10 @@ from collections import deque
 
 from commands2 import Subsystem
 from wpimath.kinematics import ChassisSpeeds, SwerveModuleState, SwerveModulePosition
-from wpimath.controller import ProfiledPIDController
 from wpimath.trajectory import TrapezoidProfile
+from wpimath.controller import ProfiledPIDController
 from wpimath.estimator import SwerveDrive4PoseEstimator3d
+from wpimath.units import meters_per_second, radians_per_second
 
 from src.subsystems.drive.drive_train_swerve import DriveTrainSwerve
 
@@ -21,65 +22,47 @@ class RotationControlModes(Enum):
     POSITION_CONTROL = 1
 
 
-class CommandTypes(Enum):
-    CLAIM_COMMAND = 0
-    SET_ROTATION_CONTROL_MODE_COMMAND = 1
-    DRIVE_TRANSLATION_COMMAND = 2
-    DRIVE_TURN_COMMAND = 3
-    DRIVE_TURN_TRANSLATION_COMMAND = 4
-    DRIVE_CHASSIS_SPEEDS_COMMAND = 5
-
-
 class ClaimCommand(NamedTuple):
     id: int
     claim_translation: bool = False
     claim_turn: bool = False
-    
-    command_type: int = CommandTypes.CLAIM_COMMAND.value
 
 
 class SetRotationControlModeCommand(NamedTuple):
     id: int
     control_mode: RotationControlModes = RotationControlModes.VELOCITY_CONTROL
-    
-    command_type: int = CommandTypes.SET_ROTATION_CONTROL_MODE_COMMAND.value
 
 
 class DriveTranslationCommand(NamedTuple):
     """speeds should be in meters per second"""
     
     id: int
-    x_speed: float
-    y_speed: float
-    
-    command_type: int = CommandTypes.DRIVE_TRANSLATION_COMMAND.value
+    x_speed: meters_per_second
+    y_speed: meters_per_second
 
 
 class DriveTurnCommand(NamedTuple):
     """turn speed should be in radians per second for turn"""
     
     id: int
-    turn_speed: float
-    
-    command_type: int = CommandTypes.DRIVE_TURN_COMMAND.value
+    turn_speed: radians_per_second
 
 
 class DriveTurnAndTranslationCommand(NamedTuple):
     """speeds should be in meters per second and radians per second for turn"""
     
     id: int
-    x_speed: float
-    y_speed: float
-    turn_speed: float
-    
-    command_type: int = CommandTypes.DRIVE_TURN_TRANSLATION_COMMAND.value
+    x_speed: meters_per_second
+    y_speed: meters_per_second
+    turn_speed: radians_per_second
 
 
 class DriveChassisSpeedsCommand(NamedTuple):
     id: int
     chassis_speeds: ChassisSpeeds
-    
-    command_type: int = CommandTypes.DRIVE_CHASSIS_SPEEDS_COMMAND.value
+
+
+type DriveCommand = (ClaimCommand | SetRotationControlModeCommand | DriveTranslationCommand | DriveTurnCommand | DriveTurnAndTranslationCommand | DriveChassisSpeedsCommand)
 
 
 class DriveHandler:
@@ -114,7 +97,7 @@ class DriveHandler:
         
         return self.current_id
     
-    def push_command(self, command: ClaimCommand | SetRotationControlModeCommand | DriveTranslationCommand | DriveTurnCommand | DriveTurnAndTranslationCommand | DriveChassisSpeedsCommand) -> None:
+    def push_command(self, command: DriveCommand) -> None:
         self.command_buffer.append(command)
     
     def get_dummy_translation(self) -> Subsystem:
@@ -143,60 +126,51 @@ class DriveHandler:
         
         while len(self.command_buffer) > 0:
             command = self.command_buffer.popleft()
-            
-            match command.command_type:
-                case CommandTypes.CLAIM_COMMAND.value:
-                    if command.claim_translation:
-                        self.current_translation = command.id
-                    
-                    if command.claim_turn:
-                        self.current_turn = command.id
+            match command:
+                case ClaimCommand(id=cmd_id, claim_translation=claim_trans, claim_turn=claim_turn):
+                    if claim_trans:
+                        self.current_translation = cmd_id
+                    if claim_turn:
+                        self.current_turn = cmd_id
                 
-                case CommandTypes.SET_ROTATION_CONTROL_MODE_COMMAND.value:
-                    self.rotation_control_mode = command.control_mode
-                    
+                case SetRotationControlModeCommand(control_mode=mode):
+                    self.rotation_control_mode = mode
+
                     if self.rotation_control_mode == RotationControlModes.POSITION_CONTROL:
                         self.rotation_target = self.drive.get_pose_2d().rotation().radians()
                 
-                case CommandTypes.DRIVE_TRANSLATION_COMMAND.value:
-                    if self.current_translation == command.id:
-                        self.x_speed = command.x_speed
-                        self.y_speed = command.y_speed
-                        
+                case DriveTranslationCommand(id=cmd_id, x_speed=vx, y_speed=vy):
+                    if self.current_translation == cmd_id:
+                        self.x_speed = vx
+                        self.y_speed = vy
                         self.using_chassis_speeds = False
                         drive_command_received = True
                 
-                case CommandTypes.DRIVE_TURN_COMMAND.value:
-                    if self.current_turn == command.id and self.rotation_control_mode == RotationControlModes.VELOCITY_CONTROL:
-                        self.turn_speed = command.turn_speed
-                        
+                case DriveTurnCommand(id=cmd_id, turn_speed=omega):
+                    if self.current_turn == cmd_id and self.rotation_control_mode == RotationControlModes.VELOCITY_CONTROL:
+                        self.turn_speed = omega
                         self.using_chassis_speeds = False
                         drive_command_received = True
                 
-                case CommandTypes.DRIVE_TURN_TRANSLATION_COMMAND.value:
-                    if self.current_translation == command.id and self.current_turn == command.id:
-                        self.x_speed = command.x_speed
-                        self.y_speed = command.y_speed
-                        
+                case DriveTurnAndTranslationCommand(id=cmd_id, x_speed=vx, y_speed=vy, turn_speed=omega):
+                    if self.current_translation == cmd_id and self.current_turn == cmd_id:
+                        self.x_speed = vx
+                        self.y_speed = vy
                         self.using_chassis_speeds = False
                         drive_command_received = True
-                        
-                        if self.rotation_control_mode == RotationControlModes.VELOCITY_CONTROL:
-                            self.turn_speed = command.turn_speed
+                    
+                    if self.rotation_control_mode == RotationControlModes.VELOCITY_CONTROL:
+                        self.turn_speed = omega
                 
-                case CommandTypes.DRIVE_CHASSIS_SPEEDS_COMMAND.value:
-                    if self.current_translation == command.id and self.current_turn == command.id:
+                case DriveChassisSpeedsCommand(id=cmd_id, chassis_speeds=speeds):
+                    if self.current_translation == cmd_id and self.current_turn == cmd_id:
                         self.chassis_speeds = ChassisSpeeds(
-                            command.chassis_speeds.vx,
-                            command.chassis_speeds.vy,
-                            command.chassis_speeds.omega,
+                            speeds.vx,
+                            speeds.vy,
+                            0.0 if self.rotation_control_mode == RotationControlModes.POSITION_CONTROL else speeds.omega,
                         )
-                        
                         self.using_chassis_speeds = True
                         drive_command_received = True
-                        
-                        if self.rotation_control_mode == RotationControlModes.POSITION_CONTROL:
-                            self.chassis_speeds.omega = 0
         
         if not drive_command_received:
             return

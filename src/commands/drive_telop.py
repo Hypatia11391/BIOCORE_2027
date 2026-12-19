@@ -3,7 +3,7 @@ from typing import override
 from commands2 import Command
 from wpilib import DriverStation, Joystick, RobotBase
 
-from src.constants import SPEED_SCALAR
+from src.constants import MAX_TELOP_SPEED
 from src.subsystems.drive.drive_handler import DriveHandler, DriveTurnAndTranslationCommand, ClaimCommand
 
 
@@ -35,16 +35,16 @@ class DriveTelop(Command):
         forward_speed = -self.get_controller_axis(1)
         strafe_speed = self.get_controller_axis(0)
         turn_speed = -self.get_controller_axis(4)
-                
+        
         forward_speed = 0 if abs(forward_speed) < 0.05 else forward_speed
         strafe_speed = 0 if abs(strafe_speed) < 0.05 else strafe_speed
         turn_speed = 0 if abs(turn_speed) < 0.05 else turn_speed
         
         drive_command = DriveTurnAndTranslationCommand(
             self.drive_id,
-            forward_speed * SPEED_SCALAR,
-            strafe_speed * SPEED_SCALAR,
-            turn_speed * SPEED_SCALAR,
+            forward_speed * MAX_TELOP_SPEED,
+            strafe_speed * MAX_TELOP_SPEED,
+            turn_speed * MAX_TELOP_SPEED,
         )
         
         self.drive_handler.push_command(drive_command)
