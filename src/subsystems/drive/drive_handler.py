@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import Enum, auto
 from math import pi
 from typing import NamedTuple
 from collections import deque
@@ -18,8 +18,8 @@ class DummySubsystem(Subsystem):
 
 
 class RotationControlModes(Enum):
-    VELOCITY_CONTROL = 0
-    POSITION_CONTROL = 1
+    VELOCITY_CONTROL = auto()
+    POSITION_CONTROL = auto()
 
 
 class ClaimCommand(NamedTuple):

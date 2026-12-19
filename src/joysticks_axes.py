@@ -1,10 +1,10 @@
-from enum import Enum
+from enum import Enum, auto
 
 
 class JoystickAxes(Enum):
-    LEFT_X = 0
-    LEFT_Y = LEFT_X + 1
-    LT = LEFT_Y + 1
-    RT = LT + 1
-    RIGHT_X = RT + 1
-    RIGHT_Y = RIGHT_X + 1
+    LEFT_X = auto()
+    LEFT_Y = auto()
+    LT = auto()
+    RT = auto()
+    RIGHT_X = auto()
+    RIGHT_Y = auto()
