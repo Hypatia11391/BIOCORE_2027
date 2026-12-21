@@ -239,7 +239,7 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
         motor_config = TalonFXConfiguration()
         
         motor_config.motor_output.neutral_mode = NeutralModeValue.BRAKE
-        motor_config.feedback.sensor_to_mechanism_ratio = consts.DRIVE_GEAR_RATIO / (2.0 * pi * consts.WHEEL_RADIUS)
+        motor_config.feedback.sensor_to_mechanism_ratio = 1.0
         
         motor_config.slot0.k_p = self.control_consts.kP
         motor_config.slot0.k_i = self.control_consts.kI
@@ -376,11 +376,11 @@ class SwerveModule:
     
     def update_state_inplace(self, out_state: SwerveModuleState) -> None:
         out_state.speed = self.drive_controller.get_velocity()
-        out_state.angle = Rotation2d.fromRotations(self.drive_controller.get_position())
+        out_state.angle = Rotation2d.fromRotations(self.steer_controller.get_position())
     
     def update_position_inplace(self, out_state: SwerveModulePosition) -> None:
         out_state.distance = self.drive_controller.get_position()
-        out_state.angle = Rotation2d.fromRotations(self.drive_controller.get_position())
+        out_state.angle = Rotation2d.fromRotations(self.steer_controller.get_position())
     
     def zero_encoder_distance(self, new_position: float = 0) -> None:
         self.drive_controller.zero_encoder_distance(new_position)
