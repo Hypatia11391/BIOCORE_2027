@@ -21,6 +21,7 @@ class DriveTrainSwerve(Subsystem):
         self.kinematics = kinematics
         
         self.fl_module = SwerveModule(
+            "swerve-module-fl",
             consts.FL_DRIVE_ID,
             consts.FL_TURN_ID,
             consts.FL_CANCODER_ID,
@@ -28,6 +29,7 @@ class DriveTrainSwerve(Subsystem):
         )
         
         self.fr_module = SwerveModule(
+            "swerve-module-fr",
             consts.FR_DRIVE_ID,
             consts.FR_TURN_ID,
             consts.FR_CANCODER_ID,
@@ -35,6 +37,7 @@ class DriveTrainSwerve(Subsystem):
         )
         
         self.rl_module = SwerveModule(
+            "swerve-module-rl",
             consts.RL_DRIVE_ID,
             consts.RL_TURN_ID,
             consts.RL_CANCODER_ID,
@@ -42,6 +45,7 @@ class DriveTrainSwerve(Subsystem):
         )
         
         self.rr_module = SwerveModule(
+            "swerve-module-rr",
             consts.RR_DRIVE_ID,
             consts.RR_TURN_ID,
             consts.RR_CANCODER_ID,
@@ -133,21 +137,10 @@ class DriveTrainSwerve(Subsystem):
     
     @override
     def periodic(self) -> None:
-        signals_ok = all((
-            self.fl_module.refresh_signals(),
-            self.fr_module.refresh_signals(),
-            self.rl_module.refresh_signals(),
-            self.rr_module.refresh_signals(),
-        ))
-        
-        if not signals_ok:
-            return
-        
         if self.pose_estimator is not None:
             self.pose_estimator.update(self.navx.get_full_rotation(), self.get_module_positions())
         
-        if RobotBase.isSimulation():
-            self.fl_module.update_sim()
-            self.fr_module.update_sim()
-            self.rl_module.update_sim()
-            self.rr_module.update_sim()
+        self.fl_module.periodic()
+        self.fr_module.periodic()
+        self.rl_module.periodic()
+        self.rr_module.periodic()

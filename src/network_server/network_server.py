@@ -1,23 +1,21 @@
-from typing import Self, Sequence, SupportsFloat, SupportsIndex  # Built into Python 3.11+. For older versions, use -> "NetworkServer":
+from __future__ import annotations
+from typing import Self, Sequence, SupportsFloat, SupportsInt, SupportsIndex  # Built into Python 3.11+. For older versions, use -> "NetworkServer":
 
 import ntcore
 from wpilib import Field2d
 from wpimath.kinematics import ChassisSpeeds
 
 
-class NetworkServer:
-    _instance = None
-    
-    def __init__(self) -> None:
-        if NetworkServer._instance is not None:
-            raise RuntimeError("Use NetworkServer.getInstance() instead of the constructor.")
-        
-        inst = ntcore.NetworkTableInstance.getDefault()
-        
-        self.table = inst.getTable("datatable")
+class NetworkTableInterface:
+    def __init__(self, table: ntcore.NetworkTable) -> None:
+        self.table = table
         self.options = ntcore.PubSubOptions(periodic=0.02)
         
         self.bool_publishers: dict[str, ntcore.BooleanPublisher] = {}
+        
+        self.int_publishers: dict[str, ntcore.IntegerPublisher] = {}
+        
+        self.int_list_publishers: dict[str, ntcore.IntegerArrayPublisher] = {}
         
         self.double_publishers: dict[str, ntcore.DoublePublisher] = {}
         
@@ -28,18 +26,30 @@ class NetworkServer:
         self.string_list_publishers: dict[str, ntcore.StringArrayPublisher] = {}
         
         self.string_subsribers: dict[str, ntcore.StringSubscriber] = {}
-    
-    @classmethod
-    def getInstance(cls) -> Self:
-        if cls._instance is None:
-            cls._instance = cls()
-        return cls._instance
+        
+        self.int_subscribers: dict[str, ntcore.IntegerSubscriber] = {}
+        
+        self.double_list_subscribers: dict[str, ntcore.DoubleArraySubscriber] = {}
+        
+        self.sub_tables: dict[str, NetworkTableInterface] = {}
     
     def set_bool(self, key: str, value: bool) -> None:
         if key not in self.bool_publishers:
             self.bool_publishers[key] = self.table.getBooleanTopic(key).publish(self.options)
         
         self.bool_publishers[key].set(value)
+    
+    def set_int(self, key: str, value: int) -> None:
+        if key not in self.int_publishers:
+            self.int_publishers[key] = self.table.getIntegerTopic(key).publish(self.options)
+        
+        self.int_publishers[key].set(value)
+    
+    def set_int_list(self, key: str, value: Sequence[SupportsInt | SupportsIndex]) -> None:
+        if key not in self.int_list_publishers:
+            self.int_list_publishers[key] = self.table.getIntegerArrayTopic(key).publish(self.options)
+        
+        self.int_list_publishers[key].set(list(value))
     
     def set_float(self, key: str, value: float) -> None:
         if key not in self.double_publishers:
@@ -108,3 +118,38 @@ class NetworkServer:
             self.string_subsribers[key] = self.table.getStringTopic(key).subscribe("")
         
         return self.string_subsribers[key].get()
+    
+    def get_int(self, key: str) -> int:
+        if key not in self.int_subscribers:
+            self.int_subscribers[key] = self.table.getIntegerTopic(key).subscribe(0)
+        
+        return self.int_subscribers[key].get()
+    
+    def get_float_list(self, key: str) -> list[float]:
+        if key not in self.double_list_subscribers:
+            self.double_list_subscribers[key] = self.table.getDoubleArrayTopic(key).subscribe([])
+        
+        return self.double_list_subscribers[key].get()
+    
+    def get_sub_table(self, key: str) -> NetworkTableInterface:
+        if key not in self.sub_tables:
+            self.sub_tables[key] = NetworkTableInterface(self.table.getSubTable(key))
+        return self.sub_tables[key]
+
+
+class NetworkServer(NetworkTableInterface):
+    _instance = None
+    
+    def __init__(self) -> None:
+        if NetworkServer._instance is not None:
+            raise RuntimeError("Use NetworkServer.getInstance() instead of the constructor.")
+        
+        inst = ntcore.NetworkTableInstance.getDefault()
+        
+        super().__init__(inst.getTable("datatable"))
+    
+    @classmethod
+    def get_instance(cls) -> Self:
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance

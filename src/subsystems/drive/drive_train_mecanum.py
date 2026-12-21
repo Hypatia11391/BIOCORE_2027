@@ -219,7 +219,7 @@ class DriveTrainMecanum(Subsystem):
             self.right_rear_drive.getAppliedOutput(),
         ]
         
-        NetworkServer.getInstance().set_float_list(
+        NetworkServer.get_instance().set_float_list(
             "drive-applied-output",
             self.applied_outputs,
         )

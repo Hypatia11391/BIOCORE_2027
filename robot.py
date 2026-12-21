@@ -43,7 +43,7 @@ class Robot(wpilib.TimedRobot):
     def robotPeriodic(self) -> None:
         CommandScheduler.getInstance().run()
         
-        NetworkServer.getInstance().set_float("v", wpilib.RobotController.getBatteryVoltage())
+        NetworkServer.get_instance().set_float("v", wpilib.RobotController.getBatteryVoltage())
         
         self.robot_container.periodic()
     
