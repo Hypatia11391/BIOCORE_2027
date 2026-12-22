@@ -53,7 +53,11 @@ class RobotContainer:
         self.controller_drive = Joystick(0)
         self.controller_operate = Joystick(1)
         
-        self.drive_handler.get_dummy_translation().setDefaultCommand(DriveTelop(self.drive_handler, self.controller_drive))
+        self.drive_handler.get_dummy_translation().setDefaultCommand(DriveTelop(
+            self.drive_handler,
+            self.controller_drive,
+            self.get_homing_sequence_command(),
+        ))
         
         self.autonomous_command = cmd.none()
         
@@ -84,6 +88,31 @@ class RobotContainer:
             self.drive_handler.get_dummy_translation(),
         )
         return self.autonomous_command
+    
+    def get_drive_to_pos_command(self, target_pos: Pose2d) -> Command:
+        constraints = PathConstraints(
+            maxVelocityMps=2,
+            maxAccelerationMpsSq=1,
+            maxAngularVelocityRps=2 * math.pi,
+            maxAngularAccelerationRpsSq=math.pi,
+            nominalVoltage=12,
+        )
+        
+        drive_to_pos_command = AutoBuilder.pathfindToPose(
+            target_pos,
+            constraints,
+            goal_end_vel=0,
+        )
+        
+        return drive_to_pos_command
+    
+    def get_homing_sequence_command(self) -> Command:
+        homing_sequence_command = self.get_drive_to_pos_command(Pose2d(0, 0, Rotation2d()))
+        homing_sequence_command.addRequirements(
+            self.drive_handler.get_dummy_turn(),
+            self.drive_handler.get_dummy_translation(),
+        )
+        return homing_sequence_command
     
     def periodic(self) -> None:
         pose_before_yaw_zero = None

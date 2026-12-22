@@ -36,8 +36,6 @@ from src.subsystems.drive.drive_train_constants import (
 
 class DriveTrainMecanum(Subsystem):
     def __init__(self, pose_estimator: MecanumDrivePoseEstimator3d, navx: Navx, field: Field2d) -> None:
-        super().__init__()
-        
         self.left_front_drive = rev.SparkMax(FRONT_LEFT_ID, rev.SparkLowLevel.MotorType.kBrushless)
         self.right_front_drive = rev.SparkMax(FRONT_RIGHT_ID, rev.SparkLowLevel.MotorType.kBrushless)
         self.left_rear_drive = rev.SparkMax(REAR_LEFT_ID, rev.SparkLowLevel.MotorType.kBrushless)

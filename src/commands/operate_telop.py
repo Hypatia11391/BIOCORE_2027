@@ -13,7 +13,6 @@ class OperateTelop(Command):
         self,
         controller: Joystick,
     ) -> None:
-        super().__init__()
         self.controller = controller
     
     @override
