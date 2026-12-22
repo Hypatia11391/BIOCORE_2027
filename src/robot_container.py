@@ -2,7 +2,6 @@ import math
 
 from commands2 import Command, cmd, DeferredCommand
 from pathplannerlib.auto import NamedCommands, PathPlannerAuto, AutoBuilder
-from commands2.cmd import runOnce
 from pathplannerlib.auto import PathPlannerAuto
 from pathplannerlib.logging import PathPlannerLogging
 from pathplannerlib.path import PathConstraints
