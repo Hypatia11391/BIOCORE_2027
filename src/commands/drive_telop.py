@@ -47,8 +47,6 @@ class DriveTelop(Command):
             turn_speed * MAX_TELOP_SPEED,
         )
         
-        print()
-        
         self.drive_handler.push_command(drive_command)
     
     @override
