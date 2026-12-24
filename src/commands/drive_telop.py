@@ -33,7 +33,7 @@ class DriveTelop(Command):
     @override
     def execute(self) -> None:
         forward_speed = -self.get_controller_axis(1)
-        strafe_speed = self.get_controller_axis(0)
+        strafe_speed = -self.get_controller_axis(0)
         turn_speed = -self.get_controller_axis(4)
         
         forward_speed = 0 if abs(forward_speed) < 0.05 else forward_speed
@@ -46,6 +46,8 @@ class DriveTelop(Command):
             strafe_speed * MAX_TELOP_SPEED,
             turn_speed * MAX_TELOP_SPEED,
         )
+        
+        print()
         
         self.drive_handler.push_command(drive_command)
     

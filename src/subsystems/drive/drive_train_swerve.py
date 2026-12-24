@@ -89,6 +89,8 @@ class DriveTrainSwerve(Subsystem):
                 self.get_pose_3d().rotation().toRotation2d(),
             )
         
+        print(chassis_speeds)
+        
         module_states = self.kinematics.toSwerveModuleStates(chassis_speeds)
         self.kinematics.desaturateWheelSpeeds(module_states, consts.MAX_LINEAR_SPEED)
         

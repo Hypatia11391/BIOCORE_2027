@@ -201,18 +201,19 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
         self.velocity_setpoint: float = 0
         self.acceraration_setpoint: float = 0
         
-        super().__init__(motor_name, [
-            MotorControlModes.POSITION_CONTROL,
-            MotorControlModes.MOTION_PROFILING,
-        ], MotorConstants(
-            consts.TURN_K_P,
-            consts.TURN_K_I,
-            consts.TURN_K_D,
-            consts.TURN_K_S,
-            consts.TURN_K_V,
-            consts.TURN_K_A,
-            consts.TURN_K_G,
-        ))
+        super().__init__(
+            motor_name, [
+                MotorControlModes.POSITION_CONTROL,
+                MotorControlModes.MOTION_PROFILING,
+            ], MotorConstants(
+                consts.TURN_K_P,
+                consts.TURN_K_I,
+                consts.TURN_K_D,
+                consts.TURN_K_S,
+                consts.TURN_K_V,
+                consts.TURN_K_A,
+                consts.TURN_K_G,
+            ), tuning=True)
         
         self.config_motor()
     
@@ -385,6 +386,7 @@ class SwerveModule:
     
     def zero_encoder_distance(self, new_position: float = 0) -> None:
         self.drive_controller.zero_encoder_distance(new_position)
+        pass
     
     def periodic(self, dt: float = 0.02):
         self.drive_controller.periodic(dt)
