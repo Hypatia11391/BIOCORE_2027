@@ -1,6 +1,9 @@
+from __future__ import annotations
 from abc import ABC, abstractmethod
 from enum import IntEnum
 from dataclasses import dataclass, fields, astuple
+from collections import Counter, defaultdict
+from typing import ClassVar
 
 from wpilib import RobotBase
 
@@ -25,8 +28,16 @@ class MotorConstants:
     kG: float = 0
 
 
+# class MotorCommands(IntEnum):
+#     SET_CONTROL_MODE = 0
+#     SET_POSITION_SETPOINT = 1
+#     SET_VELOCITY_SETPOINT = 2
+#     SET_APPLIED_OUTPUT_SETPOINT = 3
+
+
 class BaseMotorController(ABC):
-    motor_names: set[str] = set()
+    motor_counts = Counter()
+    motors: ClassVar[defaultdict[str, list[BaseMotorController]]] = defaultdict(list)
     
     def __init__(
         self,
@@ -35,10 +46,13 @@ class BaseMotorController(ABC):
         control_consts: MotorConstants,
         tuning=False,
     ):
-        if motor_name in self.motor_names:
-            raise RuntimeError(f"Failed to create motor: {motor_name}, because it already exists")
+        self.motor_id = self.motor_counts[motor_name]
+        if len(self.motors[motor_name]) != self.motor_id:
+            raise RuntimeError("Wrong number of motors")
         
-        self.motor_names.add(motor_name)
+        self.motor_counts[motor_name] += 1
+        self.motors[motor_name].append(self)
+        
         self.control_consts = control_consts
         
         self.supported_control_modes = supported_control_modes
@@ -49,9 +63,10 @@ class BaseMotorController(ABC):
             self.tuning_version_number = 0
             
             self.table = NetworkServer.get_instance().get_sub_table("motors").get_sub_table(motor_name)
-            self.table.set_int("robot-version-num", self.tuning_version_number)
-            self.table.set_int_list("supported-control-modes", self.supported_control_modes)
-            self.table.set_float_list("consts", astuple(self.control_consts))
+            
+            if self.motor_id == 0:
+                self.table.set_int_list("supported-control-modes", self.supported_control_modes)
+                self.table.set_float_list("consts", astuple(self.control_consts))
     
     @abstractmethod
     def config_motor(self) -> None:
@@ -94,16 +109,21 @@ class BaseMotorController(ABC):
     @abstractmethod
     def periodic(self) -> None:
         if self.tuning:
-            dashboard_version_number = self.table.get_int("dashboard-version-number")
+            dashboard_version_number = self.table.get_int("dashboard-ver-num")
             
             if dashboard_version_number > self.tuning_version_number:
                 data = self.table.get_float_list("consts")
                 
                 if len(data) == len(fields(MotorConstants)):
-                    self.control_consts = MotorConstants(*data)
+                    self.set_constants(MotorConstants(*data))
                 
                 self.tuning_version_number = dashboard_version_number
-                self.table.set_int("robot-version-num", self.tuning_version_number)
+                self.config_motor()
+            
+            if self.motor_id == 0:
+                self.table.set_float("position", self.get_position())
+                self.table.set_float("velocity", self.get_velocity())
+                self.table.set_float("applied-output", self.get_applied_output())
 
 
 class BaseSimulatableMotorController(BaseMotorController):

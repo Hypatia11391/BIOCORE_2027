@@ -21,7 +21,7 @@ class DriveTrainSwerve(Subsystem):
         self.kinematics = kinematics
         
         self.fl_module = SwerveModule(
-            "swerve-module-fl",
+            "swerve-module",
             consts.FL_DRIVE_ID,
             consts.FL_TURN_ID,
             consts.FL_CANCODER_ID,
@@ -29,7 +29,7 @@ class DriveTrainSwerve(Subsystem):
         )
         
         self.fr_module = SwerveModule(
-            "swerve-module-fr",
+            "swerve-module",
             consts.FR_DRIVE_ID,
             consts.FR_TURN_ID,
             consts.FR_CANCODER_ID,
@@ -37,7 +37,7 @@ class DriveTrainSwerve(Subsystem):
         )
         
         self.rl_module = SwerveModule(
-            "swerve-module-rl",
+            "swerve-module",
             consts.RL_DRIVE_ID,
             consts.RL_TURN_ID,
             consts.RL_CANCODER_ID,
@@ -45,7 +45,7 @@ class DriveTrainSwerve(Subsystem):
         )
         
         self.rr_module = SwerveModule(
-            "swerve-module-rr",
+            "swerve-module",
             consts.RR_DRIVE_ID,
             consts.RR_TURN_ID,
             consts.RR_CANCODER_ID,

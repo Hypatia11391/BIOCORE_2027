@@ -35,20 +35,21 @@ class SwerveDriveMotor(BaseSimulatableMotorController):
         self.acceraration_setpoint: float = 0
         self.applied_output: float = 0
         
-        super().__init__(motor_name, [
-            MotorControlModes.PERCENTAGE_OUTPUT,
-            MotorControlModes.POSITION_CONTROL,
-            MotorControlModes.VELOCITY_CONTROL,
-            MotorControlModes.MOTION_PROFILING,
-        ], MotorConstants(
-            consts.DRIVE_K_P,
-            consts.DRIVE_K_I,
-            consts.DRIVE_K_D,
-            consts.DRIVE_K_S,
-            consts.DRIVE_K_V,
-            consts.DRIVE_K_A,
-            consts.DRIVE_K_G,
-        ))
+        super().__init__(
+            motor_name, [
+                MotorControlModes.PERCENTAGE_OUTPUT,
+                MotorControlModes.POSITION_CONTROL,
+                MotorControlModes.VELOCITY_CONTROL,
+                MotorControlModes.MOTION_PROFILING,
+            ], MotorConstants(
+                consts.DRIVE_K_P,
+                consts.DRIVE_K_I,
+                consts.DRIVE_K_D,
+                consts.DRIVE_K_S,
+                consts.DRIVE_K_V,
+                consts.DRIVE_K_A,
+                consts.DRIVE_K_G,
+            ), tuning=True)
         
         self.config_motor()
     

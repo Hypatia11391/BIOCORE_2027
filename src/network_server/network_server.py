@@ -10,6 +10,7 @@ class NetworkTableInterface:
     def __init__(self, table: ntcore.NetworkTable) -> None:
         self.table = table
         self.options = ntcore.PubSubOptions(periodic=0.02)
+        self.queue_options = ntcore.PubSubOptions(periodic=0.02, pollStorage=16)
         
         self.bool_publishers: dict[str, ntcore.BooleanPublisher] = {}
         
@@ -30,6 +31,8 @@ class NetworkTableInterface:
         self.int_subscribers: dict[str, ntcore.IntegerSubscriber] = {}
         
         self.double_list_subscribers: dict[str, ntcore.DoubleArraySubscriber] = {}
+        
+        self.raw_queue_subscribers: dict[str, ntcore.RawSubscriber] = {}
         
         self.sub_tables: dict[str, NetworkTableInterface] = {}
     
@@ -121,7 +124,7 @@ class NetworkTableInterface:
     
     def get_int(self, key: str) -> int:
         if key not in self.int_subscribers:
-            self.int_subscribers[key] = self.table.getIntegerTopic(key).subscribe(0)
+            self.int_subscribers[key] = self.table.getIntegerTopic(key).subscribe(1)
         
         return self.int_subscribers[key].get()
     
@@ -130,6 +133,16 @@ class NetworkTableInterface:
             self.double_list_subscribers[key] = self.table.getDoubleArrayTopic(key).subscribe([])
         
         return self.double_list_subscribers[key].get()
+    
+    def get_raw_queue(self, key: str) -> list[ntcore.TimestampedRaw]:
+        if key not in self.raw_queue_subscribers:
+            self.raw_queue_subscribers[key] = self.table.getRawTopic(key).subscribe(
+                "raw",
+                b"",
+                options=self.queue_options,
+            )
+        
+        return self.raw_queue_subscribers[key].readQueue()
     
     def get_sub_table(self, key: str) -> NetworkTableInterface:
         if key not in self.sub_tables:
