@@ -57,23 +57,23 @@ class RobotContainer:
         
         self.autonomous_command = cmd.none()
         
-        NetworkServer.getInstance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
+        NetworkServer.get_instance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
         
         PathPlannerLogging.setLogActivePathCallback(lambda poses: self.field.getObject("trajectory").setPoses(poses))
     
     def get_autonomous_command(self) -> Command:
         
-        command_str = NetworkServer.getInstance().get_string("selected-auto")
+        command_str = NetworkServer.get_instance().get_string("selected-auto")
         
         print(command_str)
         
         if command_str != "":
             self.autonomous_command = PathPlannerAuto(command_str)
             self.autonomous_command = self.autonomous_command.beforeStarting(
-                lambda *args: NetworkServer.getInstance().set_bool("is-in-auto", True),
+                lambda *args: NetworkServer.get_instance().set_bool("is-in-auto", True),
             )
             self.autonomous_command = self.autonomous_command.finallyDo(
-                lambda *args: NetworkServer.getInstance().set_bool("is-in-auto", False),
+                lambda *args: NetworkServer.get_instance().set_bool("is-in-auto", False),
             )
         
         else:
@@ -109,7 +109,7 @@ class RobotContainer:
         if not DriverStation.isAutonomous():
             self.field.getObject("trajectory").setPoses([])
         
-        NetworkServer.getInstance().set_field("field", self.field, relative_speeds)
+        NetworkServer.get_instance().set_field("field", self.field, relative_speeds)
         SmartDashboard.putData("Field", self.field)
         
         self.drive_handler.periodic()

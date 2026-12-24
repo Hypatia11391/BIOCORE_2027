@@ -2,6 +2,7 @@ import time
 
 from pyfrc.physics.core import PhysicsInterface
 from wpilib.simulation import SimDeviceSim, pauseTiming, stepTiming
+from wpimath.kinematics import SwerveModuleState
 from phoenix6 import unmanaged
 
 from robot import Robot
@@ -17,12 +18,7 @@ class PhysicsEngine:
         self.navx_yaw = self.navx_sim.getDouble("Yaw")
     
     def update_sim(self, now: float, tm_diff: float):
-        module_states = (
-            self.robot.robot_container.drive_handler.drive.fl_module.get_state(),
-            self.robot.robot_container.drive_handler.drive.fr_module.get_state(),
-            self.robot.robot_container.drive_handler.drive.rl_module.get_state(),
-            self.robot.robot_container.drive_handler.drive.rr_module.get_state(),
-        )
+        module_states = self.robot.robot_container.drive_handler.get_module_states()
         
         chassis_speeds = self.kinematics.toChassisSpeeds(module_states)
         
