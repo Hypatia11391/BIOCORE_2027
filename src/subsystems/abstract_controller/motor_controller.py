@@ -15,6 +15,7 @@ class MotorControlModes(IntEnum):
     POSITION_CONTROL = 1
     VELOCITY_CONTROL = 2
     MOTION_PROFILING = 3
+    VELOCITY_TORQUE_VOLTAGE = 4
 
 
 @dataclass

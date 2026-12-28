@@ -1,6 +1,6 @@
 import math
 
-from commands2 import Command, cmd, DeferredCommand
+from commands2 import Command, cmd, DeferredCommand, CommandScheduler
 from pathplannerlib.auto import NamedCommands, PathPlannerAuto, AutoBuilder
 from pathplannerlib.auto import PathPlannerAuto
 from pathplannerlib.logging import PathPlannerLogging
@@ -59,10 +59,9 @@ class RobotContainer:
         
         NetworkServer.get_instance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
         
-        PathPlannerLogging.setLogActivePathCallback(lambda poses: self.field.getObject("trajectory").setPoses(poses))
+        # PathPlannerLogging.setLogActivePathCallback(lambda poses: self.field.getObject("trajectory").setPoses(poses))
     
     def get_autonomous_command(self) -> Command:
-        
         command_str = NetworkServer.get_instance().get_string("selected-auto")
         
         print(command_str)
@@ -110,6 +109,7 @@ class RobotContainer:
             self.field.getObject("trajectory").setPoses([])
         
         NetworkServer.get_instance().set_field("field", self.field, relative_speeds)
-        SmartDashboard.putData("Field", self.field)
+        # SmartDashboard.putData("Field", self.field)
         
-        self.drive_handler.periodic()
+        if not CommandScheduler.getInstance().isScheduled(self.autonomous_command):
+            self.drive_handler.periodic()

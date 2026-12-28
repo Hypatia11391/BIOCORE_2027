@@ -18,6 +18,10 @@ class PhysicsEngine:
         self.navx_yaw = self.navx_sim.getDouble("Yaw")
     
     def update_sim(self, now: float, tm_diff: float):
+        if self.robot.robot_container.drive_handler.drive.pending_simuation_robot_pose_zero is not None and self.physics_controller.field is not None:
+            self.physics_controller.field.setRobotPose(self.robot.robot_container.drive_handler.drive.pending_simuation_robot_pose_zero.toPose2d())
+            self.robot.robot_container.drive_handler.drive.pending_simuation_robot_pose_zero = None
+        
         module_states = self.robot.robot_container.drive_handler.get_module_states()
         
         chassis_speeds = self.kinematics.toChassisSpeeds(module_states)

@@ -1,5 +1,6 @@
 from math import pi, copysign
 from typing import override
+import traceback
 
 from wpilib import RobotBase, DriverStation
 from wpilib.simulation import LinearSystemSim_2_1_2
@@ -8,9 +9,10 @@ from wpimath.kinematics import SwerveModuleState, SwerveModulePosition
 from phoenix6.hardware import TalonFX, CANcoder
 from phoenix6.configs import TalonFXConfiguration, CANcoderConfiguration
 from phoenix6.signals import NeutralModeValue, FeedbackSensorSourceValue
-from phoenix6.controls import DutyCycleOut, PositionVoltage, VelocityVoltage
+from phoenix6.controls import DutyCycleOut, PositionVoltage, VelocityVoltage, VelocityTorqueCurrentFOC
 from wpimath.system.plant import LinearSystemId, DCMotor
 from wpimath.trajectory import TrapezoidProfile
+from wpimath.units import volts
 from wpilib.simulation import DCMotorSim
 from phoenix6 import BaseStatusSignal
 
@@ -26,22 +28,23 @@ class SwerveDriveMotor(BaseSimulatableMotorController):
         self.position_signal = self.motor.get_position()
         self.velocity_signal = self.motor.get_velocity()
         
-        self.control_mode: MotorControlModes = MotorControlModes.VELOCITY_CONTROL
+        self.control_mode: MotorControlModes = MotorControlModes.VELOCITY_TORQUE_VOLTAGE
         
-        self.requester: DutyCycleOut | PositionVoltage | VelocityVoltage = VelocityVoltage(0.0)
+        self.requester: DutyCycleOut | VelocityVoltage = VelocityVoltage(0.0)
         
+        self.applied_output: float = 0
         self.position_setpoint: float = 0
         self.velocity_setpoint: float = 0
         self.acceraration_setpoint: float = 0
-        self.applied_output: float = 0
+        self.feed_forward_voltage: float = 0
         
         super().__init__(
-            motor_name, [
+            motor_name,
+            [
                 MotorControlModes.PERCENTAGE_OUTPUT,
-                MotorControlModes.POSITION_CONTROL,
-                MotorControlModes.VELOCITY_CONTROL,
-                MotorControlModes.MOTION_PROFILING,
-            ], MotorConstants(
+                MotorControlModes.VELOCITY_TORQUE_VOLTAGE,
+            ],
+            MotorConstants(
                 consts.DRIVE_K_P,
                 consts.DRIVE_K_I,
                 consts.DRIVE_K_D,
@@ -49,7 +52,9 @@ class SwerveDriveMotor(BaseSimulatableMotorController):
                 consts.DRIVE_K_V,
                 consts.DRIVE_K_A,
                 consts.DRIVE_K_G,
-            ), tuning=True)
+            ),
+            tuning=True,
+        )
         
         self.config_motor()
     
@@ -91,12 +96,8 @@ class SwerveDriveMotor(BaseSimulatableMotorController):
         match self.control_mode:
             case MotorControlModes.PERCENTAGE_OUTPUT:
                 self.requester = DutyCycleOut(0.0)
-            case MotorControlModes.POSITION_CONTROL:
-                self.requester = PositionVoltage(0.0)
-            case MotorControlModes.VELOCITY_CONTROL:
+            case MotorControlModes.VELOCITY_TORQUE_VOLTAGE:
                 self.requester = VelocityVoltage(0.0)
-            case MotorControlModes.MOTION_PROFILING:
-                self.requester = PositionVoltage(0.0)
     
     @override
     def set_constants(self, motor_constants: MotorConstants) -> None:
@@ -111,25 +112,21 @@ class SwerveDriveMotor(BaseSimulatableMotorController):
         velocity_setpoint: float = 0,
         acceraration_setpoint: float = 0,
         applied_output: float = 0,
+        feed_forward_voltage: float = 0,
     ) -> None:
         self.position_setpoint = position_setpoint
         self.velocity_setpoint = velocity_setpoint
         self.acceraration_setpoint = acceraration_setpoint
         self.applied_output = applied_output
+        self.feed_forward_voltage = feed_forward_voltage
         
         match self.requester:
             case DutyCycleOut():
                 self.motor.set_control(self.requester.with_output(self.applied_output))
-            case PositionVoltage():
-                if self.control_mode == MotorControlModes.POSITION_CONTROL:
-                    self.motor.set_control(self.requester.with_position(self.position_setpoint))
-                else:
-                    self.requester.with_position(self.position_setpoint)
-                    self.requester.with_velocity(self.velocity_setpoint)
-                    self.requester.with_feed_forward(self.acceraration_setpoint * self.control_consts.kA)
-                    self.motor.set_control(self.requester)
             case VelocityVoltage():
-                self.motor.set_control(self.requester.with_velocity(self.velocity_setpoint))
+                self.requester.with_velocity(self.velocity_setpoint)
+                self.requester.with_feed_forward(self.feed_forward_voltage)
+                self.motor.set_control(self.requester)
     
     def refresh_signals(self) -> bool:
         status = BaseStatusSignal.refresh_all(
@@ -350,10 +347,11 @@ class SwerveModule:
     def __init__(self, module_name: str, drive_id: int, turn_id: int, cancoder_id: int, cancoder_offset: float):
         self.drive_controller = SwerveDriveMotor(drive_id, f"{module_name}-drive")
         self.steer_controller = SwerveSteerMotor(turn_id, cancoder_id, f"{module_name}-steer", cancoder_offset)
+        self.drive_controller.set_control_mode(MotorControlModes.VELOCITY_CONTROL)
         
         self.desired_state = SwerveModuleState()
     
-    def setDesiredState(self, desired_state: SwerveModuleState) -> None:
+    def setDesiredState(self, desired_state: SwerveModuleState, drive_voltage_feed_forward: volts = 0) -> None:
         current_rot = self.steer_controller.get_position()
         current_angle = Rotation2d.fromRotations(current_rot)
         
@@ -361,7 +359,10 @@ class SwerveModule:
         self.desired_state.optimize(current_angle)
         self.desired_state.speed *= (self.desired_state.angle - current_angle).cos()
         
-        self.drive_controller.set_setpoint(velocity_setpoint=self.desired_state.speed)
+        self.drive_controller.set_setpoint(
+            velocity_setpoint=self.desired_state.speed,
+            feed_forward_voltage=drive_voltage_feed_forward,
+        )
         self.steer_controller.set_setpoint(position_setpoint=self.desired_state.angle.radians() / (2 * pi))
     
     def get_state(self) -> SwerveModuleState:

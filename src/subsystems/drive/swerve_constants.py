@@ -1,7 +1,7 @@
 from typing import Final
 
 from wpimath.geometry import Translation2d
-from wpimath.units import meters, meters_per_second, kilogram_square_meters
+from wpimath.units import meters, meters_per_second, kilogram_square_meters, amperes, ohms
 from pathplannerlib.controller import PIDConstants, PPHolonomicDriveController
 
 from src.constants import ROBOT_MASS
@@ -64,6 +64,9 @@ PATH_PLANNER_DRIVE_CONTROLLER: PPHolonomicDriveController = PPHolonomicDriveCont
 )
 
 MAX_LINEAR_SPEED: meters_per_second = 5  # Just a guess for now
+
+DRIVE_STALL_CURRENT: amperes = 366
+DRIVE_RESISTANCE: ohms = 12 / DRIVE_STALL_CURRENT
 
 DRIVE_J: kilogram_square_meters = (1 / 4) * ROBOT_MASS * WHEEL_RADIUS * WHEEL_RADIUS
 TURN_J: kilogram_square_meters = 0.004  # Just a guess for now
