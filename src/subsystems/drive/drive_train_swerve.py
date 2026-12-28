@@ -17,9 +17,9 @@ from src.navx.navx import Navx
 
 
 class DriveTrainSwerve(Subsystem):
-    def __init__(self, navx: Navx, kinematics: SwerveDrive4Kinematics, pose_estimator: SwerveDrive4PoseEstimator3d | None = None) -> None:
-        self.pose_estimator = pose_estimator
-        self.navx = navx
+    def __init__(self, kinematics: SwerveDrive4Kinematics) -> None:
+        #self.pose_estimator = pose_estimator
+        #self.navx = navx
         self.kinematics = kinematics
         
         self.fl_module = SwerveModule(
@@ -74,21 +74,21 @@ class DriveTrainSwerve(Subsystem):
             
             self.drive(chassis_speeds, voltage_feedforwards=volts_feedforwards)
         
-        def pathplanner_zero_pose(pose: Pose2d) -> None:
-            if self.pose_estimator is not None:
-                self.pose_estimator.resetPose(Pose3d(pose))
-            self.pending_simuation_robot_pose_zero = Pose3d(pose)
+        #def pathplanner_zero_pose(pose: Pose2d) -> None:
+        #    if self.pose_estimator is not None:
+        #        self.pose_estimator.resetPose(Pose3d(pose))
+        #    self.pending_simuation_robot_pose_zero = Pose3d(pose)
         
-        AutoBuilder.configure(
-            lambda: self.get_pose_2d(),
-            pathplanner_zero_pose,
-            lambda: self.kinematics.toChassisSpeeds(self.get_module_states()),
-            pathplanner_drive,
-            consts.PATH_PLANNER_DRIVE_CONTROLLER,
-            config,
-            lambda: DriverStation.getAlliance() != DriverStation.Alliance.kRed,
-            Subsystem(),
-        )
+        #AutoBuilder.configure(
+        #    lambda: self.get_pose_2d(),
+        #    pathplanner_zero_pose, #<---------------------------------------------Fix
+        #    lambda: self.kinematics.toChassisSpeeds(self.get_module_states()),
+        #    pathplanner_drive,
+        #    consts.PATH_PLANNER_DRIVE_CONTROLLER,
+        #    config,
+        #    lambda: DriverStation.getAlliance() != DriverStation.Alliance.kRed,
+        #    Subsystem(),
+        #)
         
         self.module_states = (
             SwerveModuleState(),
@@ -146,15 +146,15 @@ class DriveTrainSwerve(Subsystem):
     def get_relative_speeds(self) -> ChassisSpeeds:
         return self.kinematics.toChassisSpeeds(self.get_module_states())
     
-    def get_pose_3d(self) -> Pose3d:
-        if self.pose_estimator is None:
-            return Pose3d()
-        
-        else:
-            return self.pose_estimator.getEstimatedPosition()
-    
-    def get_pose_2d(self) -> Pose2d:
-        return self.get_pose_3d().toPose2d()
+    #def get_pose_3d(self) -> Pose3d:
+    #    if self.pose_estimator is None:
+    #        return Pose3d()
+    #
+    #    else:
+    #        return self.pose_estimator.getEstimatedPosition()
+    #
+    #def get_pose_2d(self) -> Pose2d:
+    #    return self.get_pose_3d().toPose2d()
     
     def zero_encoder_distances(self) -> None:
         self.fl_module.zero_encoder_distance()
@@ -162,13 +162,13 @@ class DriveTrainSwerve(Subsystem):
         self.rl_module.zero_encoder_distance()
         self.rr_module.zero_encoder_distance()
     
-    def set_pose_estimator(self, pose_estimator: SwerveDrive4PoseEstimator3d) -> None:
-        self.pose_estimator = pose_estimator
+    #def set_pose_estimator(self, pose_estimator: SwerveDrive4PoseEstimator3d) -> None:
+    #    self.pose_estimator = pose_estimator
     
     @override
     def periodic(self) -> None:
-        if self.pose_estimator is not None:
-            self.pose_estimator.update(self.navx.get_full_rotation(), self.get_module_positions())
+        #if self.pose_estimator is not None:
+        #    self.pose_estimator.update(self.navx.get_full_rotation(), self.get_module_positions())
         
         self.fl_module.periodic()
         self.fr_module.periodic()

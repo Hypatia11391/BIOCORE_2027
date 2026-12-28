@@ -2,9 +2,12 @@ from typing import override
 from time import time_ns
 import sys
 
-from wpimath.estimator import MecanumDrivePoseEstimator3d
+#from wpimath.estimator import MecanumDrivePoseEstimator3d
 from wpimath.geometry import Pose3d, Rotation3d
-from wpimath.kinematics import MecanumDriveKinematics, MecanumDriveWheelPositions
+#from wpimath.kinematics import MecanumDriveKinematics, MecanumDriveWheelPositions
+from wpimath.estimator import SwerveDrive4PoseEstimator3d
+from wpimath.geometry import Rotation2d, Translation3d, Pose2d
+from wpimath.kinematics import SwerveDrive4Kinematics
 import ntcore
 import numpy as np
 
@@ -23,12 +26,12 @@ class PoseHandler():
         
         self.navx = Navx()
         
-        self.drive = drive
+        self.drive_handler = drive
         
         print("INFO: Initializing pose estimator")
-        self.pose_estimators: list[MecanumDrivePoseEstimator3d] = []
+        self.pose_estimators: list[SwerveDrive4PoseEstimator3d] = []
         for i in range(len(self.poses)):
-            single_pose_estimator = MecanumDrivePoseEstimator3d(self.drive.kinematics, self.navx.get_full_rotation(), MecanumDriveWheelPositions(), consts.STARTING_POSE)
+            single_pose_estimator = SwerveDrive4PoseEstimator3d(self.kinematics, self.navx.get_full_rotation(), self.drive_handler.get_module_positions(), consts.STARTING_POSE)
             self.pose_estimators.append(single_pose_estimator)
     
     def transform_cov_mat(self, cov_in, T_mat):
@@ -93,14 +96,15 @@ class PoseHandler():
         # Input vision measurements
         self.pose_estimators[apriltag_set_number].addVisionMeasurement(Pose3d.fromMatrix(pose), timestamp, sigmas)
     
-    def reset_pose_offset(self):
-        self.path_planner_offset = self.poses
-    
     def get_pose_2d(self, frame_id):
         return self.poses[frame_id].toPose2d()
     
     def get_pose_3d(self, frame_id):
         return self.poses[frame_id]
+    
+    def reset_pose_offset(self):
+        self.path_planner_offset = self.poses
+        self.pending_simuation_robot_pose_zero = self.get_pose_3d(0)
     
     def get_pathplanner_pose_2d(self, frame_id):
         path_planner_pose_3d = self.poses[frame_id].relative_to(self.path_planner_offset)
