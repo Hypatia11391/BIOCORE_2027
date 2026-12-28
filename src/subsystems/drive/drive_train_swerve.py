@@ -9,7 +9,7 @@ from commands2 import Subsystem
 from pathplannerlib.auto import AutoBuilder
 from pathplannerlib.config import RobotConfig
 from pathplannerlib.util import DriveFeedforwards
-from wpilib import DriverStation, RobotBase
+from wpilib import DriverStation, RobotBase, Field2d
 
 import src.subsystems.drive.swerve_constants as consts
 from src.subsystems.drive.swerve_module import SwerveModule
@@ -17,10 +17,11 @@ from src.navx.navx import Navx
 
 
 class DriveTrainSwerve(Subsystem):
-    def __init__(self, navx: Navx, kinematics: SwerveDrive4Kinematics, pose_estimator: SwerveDrive4PoseEstimator3d | None = None) -> None:
+    def __init__(self, navx: Navx, kinematics: SwerveDrive4Kinematics, field: Field2d, pose_estimator: SwerveDrive4PoseEstimator3d | None = None) -> None:
         self.pose_estimator = pose_estimator
         self.navx = navx
         self.kinematics = kinematics
+        self.field = field
         
         self.fl_module = SwerveModule(
             "swerve-module",
@@ -71,6 +72,8 @@ class DriveTrainSwerve(Subsystem):
             )
             
             print(f"Pathplanner Drive:\n\t{chassis_speeds = }\n\t{volts_feedforwards = }\n\t{self.get_relative_speeds() = }")
+            
+            self.field.getObject("target-velocity").setPose(Pose2d(chassis_speeds.vx, chassis_speeds.vy, chassis_speeds.omega))
             
             self.drive(chassis_speeds, voltage_feedforwards=volts_feedforwards)
         

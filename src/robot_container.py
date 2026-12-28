@@ -37,7 +37,7 @@ class RobotContainer:
         
         self.field = Field2d()
         
-        self.drive_handler = DriveHandler(DriveTrainSwerve(self.navx, self.kinematics))
+        self.drive_handler = DriveHandler(DriveTrainSwerve(self.navx, self.kinematics, self.field))
         
         self.pose_estimator = SwerveDrive4PoseEstimator3d(
             self.kinematics,
