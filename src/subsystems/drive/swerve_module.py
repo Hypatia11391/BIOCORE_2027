@@ -272,7 +272,7 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
         match self.control_mode:
             case MotorControlModes.PERCENTAGE_OUTPUT:
                 self.requester = DutyCycleOut(0.0)
-            case MotorControlModes.PERCENTAGE_OUTPUT | MotorControlModes.MOTION_PROFILING:
+            case MotorControlModes.POSITION_CONTROL | MotorControlModes.MOTION_PROFILING:
                 self.requester = PositionVoltage(0.0)
     
     @override
