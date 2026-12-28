@@ -268,13 +268,12 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
             raise RuntimeError(f"Cannot set steer TalonFX {self.motor.device_id} to control mode: {control_mode.name}\n\tSupported control modes are {self.supported_control_modes}")
         
         self.control_mode = control_mode
-
+        
         match self.control_mode:
             case MotorControlModes.PERCENTAGE_OUTPUT:
                 self.requester = DutyCycleOut(0.0)
-            case MotorControlModes.PERCENTAGE_OUTPUT | MotorControlModes.MOTION_PROFILING
+            case MotorControlModes.PERCENTAGE_OUTPUT | MotorControlModes.MOTION_PROFILING:
                 self.requester = PositionVoltage(0.0)
-
     
     @override
     def set_constants(self, motor_constants: MotorConstants) -> None:
