@@ -91,8 +91,6 @@ class NetworkTableInterface:
             pose.rotation().degrees(),
         ])
         
-        print(velocity)
-        
         self.field_publishers[key]["velocity"].set([
             velocity.vx,
             velocity.vy,
