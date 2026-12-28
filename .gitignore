@@ -10,3 +10,10 @@ simgui*.json
 networktables.json
 
 *output*
+
+ctre_sim/
+
+*.egg
+*.egg-info/
+.eggs/
+eggs/
