@@ -172,6 +172,8 @@ class SwerveDriveMotor(BaseSimulatableMotorController):
         super().periodic()
         
         self.refresh_signals()
+        
+        print("Output: ", self.motor.get_duty_cycle().value)
     
     def zero_encoder_distance(self, new_position: float = 0) -> None:
         self.position_signal.refresh()
@@ -341,13 +343,14 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
         super().periodic(dt)
         
         self.refresh_signals()
+        
+        print("Turn applied output: ", self.motor.get_duty_cycle().value)
 
 
 class SwerveModule:
     def __init__(self, module_name: str, drive_id: int, turn_id: int, cancoder_id: int, cancoder_offset: float):
         self.drive_controller = SwerveDriveMotor(drive_id, f"{module_name}-drive")
         self.steer_controller = SwerveSteerMotor(turn_id, cancoder_id, f"{module_name}-steer", cancoder_offset)
-        self.drive_controller.set_control_mode(MotorControlModes.VELOCITY_CONTROL)
         
         self.desired_state = SwerveModuleState()
     
@@ -360,7 +363,7 @@ class SwerveModule:
         self.desired_state.speed *= (self.desired_state.angle - current_angle).cos()
         
         self.drive_controller.set_setpoint(
-            velocity_setpoint=self.desired_state.speed,
+            velocity_setpoint=desired_state.speed,
             feed_forward_voltage=drive_voltage_feed_forward,
         )
         self.steer_controller.set_setpoint(position_setpoint=self.desired_state.angle.radians() / (2 * pi))
@@ -387,8 +390,8 @@ class SwerveModule:
     
     def zero_encoder_distance(self, new_position: float = 0) -> None:
         self.drive_controller.zero_encoder_distance(new_position)
-        pass
     
     def periodic(self, dt: float = 0.02):
         self.drive_controller.periodic(dt)
         self.steer_controller.periodic(dt)
+        # print(self.get_position())

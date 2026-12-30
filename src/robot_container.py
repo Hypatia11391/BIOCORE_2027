@@ -7,7 +7,7 @@ from pathplannerlib.logging import PathPlannerLogging
 from pathplannerlib.path import PathConstraints
 from wpilib import DriverStation, Field2d, Joystick, SmartDashboard
 from wpimath.estimator import SwerveDrive4PoseEstimator3d
-from wpimath.geometry import Rotation2d, Translation3d, Pose2d
+from wpimath.geometry import Rotation2d, Translation3d, Pose2d, Pose3d
 from wpimath.kinematics import SwerveDrive4Kinematics, MecanumDriveWheelPositions
 from wpimath.controller import PIDController
 
@@ -83,6 +83,11 @@ class RobotContainer:
             self.drive_handler.get_dummy_translation(),
         )
         return self.autonomous_command
+    
+    def zero_pose_and_encoders(self) -> None:
+        self.navx.zero_yaw()
+        self.pose_estimator.resetPose(Pose3d())
+        self.drive_handler.zero_encoder_distances()
     
     def periodic(self) -> None:
         pose_before_yaw_zero = None
