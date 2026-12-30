@@ -71,8 +71,6 @@ class DriveTrainSwerve(Subsystem):
                 amps_feedforwards[3] * consts.DRIVE_RESISTANCE,
             )
             
-            print(f"Pathplanner Drive:\n\t{chassis_speeds = }\n\t{volts_feedforwards = }\n\t{self.get_relative_speeds() = }")
-            
             self.field.getObject("target-velocity").setPose(Pose2d(chassis_speeds.vx, chassis_speeds.vy, chassis_speeds.omega))
             
             self.drive(chassis_speeds, voltage_feedforwards=volts_feedforwards)

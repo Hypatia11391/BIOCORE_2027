@@ -64,8 +64,6 @@ class RobotContainer:
     def get_autonomous_command(self) -> Command:
         command_str = NetworkServer.get_instance().get_string("selected-auto")
         
-        print(command_str)
-        
         if command_str != "":
             self.autonomous_command = PathPlannerAuto(command_str)
             self.autonomous_command = self.autonomous_command.beforeStarting(
