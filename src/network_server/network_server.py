@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Self, Sequence, SupportsFloat, SupportsInt, SupportsIndex  # Built into Python 3.11+. For older versions, use -> "NetworkServer":
+from math import pi
 
 import ntcore
 from wpilib import Field2d
@@ -94,7 +95,7 @@ class NetworkTableInterface:
         self.field_publishers[key]["velocity"].set([
             velocity.vx,
             velocity.vy,
-            velocity.omega,
+            velocity.omega * 180 / pi,
         ])
         
         self.field_publishers[key]["target-velocity"].set([

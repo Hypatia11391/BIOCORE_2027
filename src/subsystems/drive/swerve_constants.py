@@ -42,15 +42,15 @@ DRIVE_K_P: float = 0.0
 DRIVE_K_I: float = 0.0
 DRIVE_K_D: float = 0.0
 
-DRIVE_K_S: float = 0.6
-DRIVE_K_V: float = 1.5
+DRIVE_K_S: float = 0.23
+DRIVE_K_V: float = 2.0
 DRIVE_K_A: float = 0.2
 
 DRIVE_K_G: float = 0.0
 
-TURN_K_P: float = 10.0
+TURN_K_P: float = 25.0
 TURN_K_I: float = 0.0
-TURN_K_D: float = 1.0
+TURN_K_D: float = 0.0
 
 TURN_K_S: float = 0.0
 TURN_K_V: float = 0.0
@@ -66,7 +66,7 @@ PATH_PLANNER_DRIVE_CONTROLLER: PPHolonomicDriveController = PPHolonomicDriveCont
 MAX_LINEAR_SPEED: meters_per_second = 5  # Just a guess for now
 
 DRIVE_STALL_CURRENT: amperes = 366
-DRIVE_RESISTANCE: ohms = 12 / DRIVE_STALL_CURRENT
+DRIVE_RESISTANCE: ohms = 0.04
 
 DRIVE_J: kilogram_square_meters = (1 / 4) * ROBOT_MASS * WHEEL_RADIUS * WHEEL_RADIUS
 TURN_J: kilogram_square_meters = 0.004  # Just a guess for now

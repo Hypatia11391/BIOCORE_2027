@@ -8,8 +8,8 @@ from wpimath.geometry import Rotation2d
 from wpimath.kinematics import SwerveModuleState, SwerveModulePosition
 from phoenix6.hardware import TalonFX, CANcoder
 from phoenix6.configs import TalonFXConfiguration, CANcoderConfiguration
-from phoenix6.signals import NeutralModeValue, FeedbackSensorSourceValue
-from phoenix6.controls import DutyCycleOut, PositionVoltage, VelocityVoltage, VelocityTorqueCurrentFOC
+from phoenix6.signals import NeutralModeValue, FeedbackSensorSourceValue, StaticFeedforwardSignValue
+from phoenix6.controls import DutyCycleOut, PositionVoltage, VelocityVoltage
 from wpimath.system.plant import LinearSystemId, DCMotor
 from wpimath.trajectory import TrapezoidProfile
 from wpimath.units import volts
@@ -257,6 +257,7 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
         motor_config.closed_loop_general.continuous_wrap = True
         motor_config.feedback.feedback_remote_sensor_id = self.cancoder.device_id
         motor_config.feedback.feedback_sensor_source = FeedbackSensorSourceValue.REMOTE_CANCODER
+        motor_config.slot0.static_feedforward_sign = StaticFeedforwardSignValue.USE_CLOSED_LOOP_SIGN
         
         status = self.motor.configurator.apply(motor_config)
         if not status.is_ok():
@@ -362,6 +363,9 @@ class SwerveModule:
         self.drive_controller = SwerveDriveMotor(drive_id, f"{module_name}-drive")
         self.steer_controller = SwerveSteerMotor(turn_id, cancoder_id, f"{module_name}-steer", cancoder_offset)
         
+        # self.drive_controller.set_control_mode(MotorControlModes.PERCENTAGE_OUTPUT)
+        # self.steer_controller.set_control_mode(MotorControlModes.PERCENTAGE_OUTPUT)
+        
         self.desired_state = SwerveModuleState()
     
     def setDesiredState(self, desired_state: SwerveModuleState, drive_voltage_feed_forward: volts = 0) -> None:
@@ -377,6 +381,8 @@ class SwerveModule:
             feed_forward_voltage=drive_voltage_feed_forward,
         )
         self.steer_controller.set_setpoint(position_setpoint=self.desired_state.angle.radians() / (2 * pi))
+        # self.drive_controller.set_setpoint(applied_output=0.1)
+        # self.steer_controller.set_setpoint(applied_output=0.1)
     
     def get_state(self) -> SwerveModuleState:
         return SwerveModuleState(
