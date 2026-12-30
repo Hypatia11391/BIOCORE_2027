@@ -194,14 +194,16 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
         
         self.control_mode: MotorControlModes = MotorControlModes.POSITION_CONTROL
         
-        self.requester: PositionVoltage = PositionVoltage(0.0)
+        self.requester: DutyCycleOut | PositionVoltage = PositionVoltage(0.0)
         
+        self.applied_output: float = 0
         self.position_setpoint: float = 0
         self.velocity_setpoint: float = 0
         self.acceraration_setpoint: float = 0
         
         super().__init__(
             motor_name, [
+                MotorControlModes.PERCENTAGE_OUTPUT,
                 MotorControlModes.POSITION_CONTROL,
                 MotorControlModes.MOTION_PROFILING,
             ], MotorConstants(
@@ -268,6 +270,12 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
             raise RuntimeError(f"Cannot set steer TalonFX {self.motor.device_id} to control mode: {control_mode.name}\n\tSupported control modes are {self.supported_control_modes}")
         
         self.control_mode = control_mode
+        
+        match self.control_mode:
+            case MotorControlModes.PERCENTAGE_OUTPUT:
+                self.requester = DutyCycleOut(0.0)
+            case MotorControlModes.POSITION_CONTROL | MotorControlModes.MOTION_PROFILING:
+                self.requester = PositionVoltage(0.0)
     
     @override
     def set_constants(self, motor_constants: MotorConstants) -> None:
@@ -277,21 +285,27 @@ class SwerveSteerMotor(BaseSimulatableMotorController):
     
     def set_setpoint(
         self,
+        applied_output: float = 0,
         position_setpoint: float = 0,
         velocity_setpoint: float = 0,
         acceraration_setpoint: float = 0,
     ) -> None:
+        self.applied_output = applied_output
         self.position_setpoint = position_setpoint
         self.velocity_setpoint = velocity_setpoint
         self.acceraration_setpoint = acceraration_setpoint
         
-        if self.control_mode == MotorControlModes.POSITION_CONTROL:
-            self.motor.set_control(self.requester.with_position(self.position_setpoint))
-        else:
-            self.requester.with_position(self.position_setpoint)
-            self.requester.with_velocity(self.velocity_setpoint)
-            self.requester.with_feed_forward(self.acceraration_setpoint * self.control_consts.kA)
-            self.motor.set_control(self.requester)
+        match self.requester:
+            case DutyCycleOut():
+                self.motor.set_control(self.requester.with_output(applied_output))
+            case PositionVoltage():
+                if self.control_mode == MotorControlModes.POSITION_CONTROL:
+                    self.motor.set_control(self.requester.with_position(self.position_setpoint))
+                else:
+                    self.requester.with_position(self.position_setpoint)
+                    self.requester.with_velocity(self.velocity_setpoint)
+                    self.requester.with_feed_forward(self.acceraration_setpoint * self.control_consts.kA)
+                    self.motor.set_control(self.requester)
     
     def refresh_signals(self) -> bool:
         status = BaseStatusSignal.refresh_all(
