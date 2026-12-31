@@ -2,16 +2,17 @@ from enum import Enum, auto
 from math import pi
 from typing import NamedTuple
 from collections import deque
+from collections.abc import Callable
 
 from commands2 import Subsystem
 from wpimath.kinematics import ChassisSpeeds, SwerveModuleState, SwerveModulePosition
 from wpimath.trajectory import TrapezoidProfile
 from wpimath.controller import ProfiledPIDController
 from wpimath.estimator import SwerveDrive4PoseEstimator3d
+from wpimath.geometry import Pose3d
 from wpimath.units import meters_per_second, radians_per_second
 
 from src.subsystems.drive.drive_train_swerve import DriveTrainSwerve
-
 
 class DummySubsystem(Subsystem):
     pass
@@ -91,6 +92,8 @@ class DriveHandler:
         self.rotation_control_mode = RotationControlModes.VELOCITY_CONTROL
         self.rotation_pid_controller = ProfiledPIDController(0.01, 0, 0, TrapezoidProfile.Constraints(pi, 2 * pi))
         self.rotation_pid_controller.enableContinuousInput(-pi, pi)
+
+        self.pose_supplier: Callable[[], Pose3d] | None = None
     
     def get_id(self) -> int:
         self.current_id += 1
@@ -118,8 +121,10 @@ class DriveHandler:
     def get_module_positions(self) -> tuple[SwerveModulePosition, SwerveModulePosition, SwerveModulePosition, SwerveModulePosition]:
         return self.drive.get_module_positions()
     
-    def set_pose_estimator(self, pose_estimator: SwerveDrive4PoseEstimator3d) -> None:
-        self.drive.set_pose_estimator(pose_estimator)
+    def set_pose_supplier(self, pose_supplier: Callable[[], Pose3d]) -> None:
+        self.pose_supplier = pose_supplier
+
+        self.drive.set_pose_supplier(pose_supplier)
     
     def periodic(self) -> None:
         drive_command_received = False
@@ -137,7 +142,10 @@ class DriveHandler:
                     self.rotation_control_mode = mode
 
                     if self.rotation_control_mode == RotationControlModes.POSITION_CONTROL:
-                        self.rotation_target = self.drive.get_pose_2d().rotation().radians()
+                        if self.pose_supplier is not None:
+                            self.rotation_target = self.pose_supplier.get_pose_2d(0).rotation().radians()
+                        else:
+                            self.rotation_target = 0.0
                 
                 case DriveTranslationCommand(id=cmd_id, x_speed=vx, y_speed=vy):
                     if self.current_translation == cmd_id:
@@ -177,15 +185,22 @@ class DriveHandler:
         
         if self.rotation_control_mode == RotationControlModes.POSITION_CONTROL:
             if not self.using_chassis_speeds:
-                self.turn_speed = self.rotation_pid_controller.calculate(
-                    self.drive.get_pose_2d().rotation().radians(),
-                    self.rotation_target,
-                )
+                if self.pose_supplier is not None:
+                    self.turn_speed = self.rotation_pid_controller.calculate(
+                        self.pose_supplier.get_pose_2d(1).rotation().radians(),
+                        self.rotation_target,
+                    )
+                else:
+                    self.turn_speed = 0
+                
             else:
-                self.chassis_speeds.omega = self.rotation_pid_controller.calculate(
-                    self.drive.get_pose_2d().rotation().radians(),
-                    self.rotation_target,
-                )
+                if self.pose_supplier is not None:
+                    self.chassis_speeds.omega = self.rotation_pid_controller.calculate(
+                        self.pose_supplier.get_pose_2d(1).rotation().radians(),
+                        self.rotation_target,
+                    )
+                else:
+                    self.chassis_speeds.omega = 0
         
         if not self.using_chassis_speeds:
             self.chassis_speeds = ChassisSpeeds(self.x_speed, self.y_speed, self.turn_speed)

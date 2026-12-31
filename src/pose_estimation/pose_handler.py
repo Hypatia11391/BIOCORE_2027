@@ -2,24 +2,19 @@ from typing import override
 from time import time_ns
 import sys
 
-#from wpimath.estimator import MecanumDrivePoseEstimator3d
-from wpimath.geometry import Pose3d, Rotation3d
-#from wpimath.kinematics import MecanumDriveKinematics, MecanumDriveWheelPositions
+from wpilib import RobotBase
+from wpimath.geometry import Pose3d, Pose2d
 from wpimath.estimator import SwerveDrive4PoseEstimator3d
-from wpimath.geometry import Rotation2d, Translation3d, Pose2d
-from wpimath.kinematics import SwerveDrive4Kinematics
-import ntcore
 import numpy as np
 
 import src.constants as consts
 from src.navx.navx import Navx
 from src.network_server.network_server import NetworkServer
+from src.subsystems.drive.drive_handler import DriveHandler
 
 
 class PoseHandler():
-    _instance = None
-    
-    def __init__(self, drive):
+    def __init__(self, drive: DriveHandler):
         self.robot_poses_in_camera = consts.ROBOT_POSES_IN_CAMERA
         
         self.poses = [Pose3d(), Pose3d(), Pose3d()]
@@ -31,7 +26,7 @@ class PoseHandler():
         print("INFO: Initializing pose estimator")
         self.pose_estimators: list[SwerveDrive4PoseEstimator3d] = []
         for i in range(len(self.poses)):
-            single_pose_estimator = SwerveDrive4PoseEstimator3d(self.kinematics, self.navx.get_full_rotation(), self.drive_handler.get_module_positions(), consts.STARTING_POSE)
+            single_pose_estimator = SwerveDrive4PoseEstimator3d(self.drive_handler.drive.kinematics, self.navx.get_full_rotation(), self.drive_handler.get_module_positions(), consts.STARTING_POSE)
             self.pose_estimators.append(single_pose_estimator)
     
     def transform_cov_mat(self, cov_in, T_mat):
@@ -51,7 +46,7 @@ class PoseHandler():
     def periodic(self):
         for i in range(len(self.pose_estimators)):
             # Update Odometry
-            self.pose_estimators[i].update(self.navx.get_full_rotation(), self.drive.get_wheel_positions())
+            self.pose_estimators[i].update(self.navx.get_full_rotation(), self.drive_handler.get_module_positions())
             
             # Update current poses
             self.poses[i] = self.pose_estimators[i].getEstimatedPosition()
@@ -59,7 +54,7 @@ class PoseHandler():
         self.add_new_vision_measurements()
     
     def add_new_vision_measurements(self):
-        vals = NetworkServer.getInstance().get_double_array("robot_pose")
+        vals = NetworkServer.get_instance().get_float_list("robot_pose")
         
         if len(vals) < 15:
             return
@@ -75,7 +70,7 @@ class PoseHandler():
         print("Camera Pose:")
         print(pose)
         
-        print(f"{timestamp - NetworkServer.getInstance().get_synced_time() / 1e3=}")
+        print(f"{timestamp - NetworkServer.get_instance().get_synced_time() / 1e3=}")
         
         # Convert pose to robot in global fram (instead of camera in global frame)
         pose = self.robot_poses_in_camera[camera_id, :, :] @ pose
@@ -91,21 +86,21 @@ class PoseHandler():
         pose_cov_mat = self.transform_cov_mat(pose_cov_mat, self.robot_poses_in_camera[camera_id, :, :])
         angle_sigmas_squared = np.array([pose_cov_mat[3, 3], pose_cov_mat[4, 4], pose_cov_mat[5, 5]])
         angle_sigma = np.average(np.sqrt(angle_sigmas_squared))
-        sigmas = [pose_cov_mat[0, 0], pose_cov_mat[1, 1], pose_cov_mat[2, 2], angle_sigma]
+        sigmas = (pose_cov_mat[0, 0], pose_cov_mat[1, 1], pose_cov_mat[2, 2], angle_sigma)
         
         # Input vision measurements
         self.pose_estimators[apriltag_set_number].addVisionMeasurement(Pose3d.fromMatrix(pose), timestamp, sigmas)
     
-    def get_pose_2d(self, frame_id):
+    def get_pose_2d(self, frame_id) -> Pose2d:
         return self.poses[frame_id].toPose2d()
     
-    def get_pose_3d(self, frame_id):
+    def get_pose_3d(self, frame_id) -> Pose3d:
         return self.poses[frame_id]
     
-    def reset_pose_offset(self):
-        self.path_planner_offset = self.poses
+    def reset_pose_offset(self, new_pose: Pose2d):
+        self.path_planner_offset = new_pose - self.poses[0].toPose2d()
+        
         self.pending_simuation_robot_pose_zero = self.get_pose_3d(0)
     
-    def get_pathplanner_pose_2d(self, frame_id):
-        path_planner_pose_3d = self.poses[frame_id].relative_to(self.path_planner_offset)
-        return path_planner_pose_3d.toPose2d()
+    def get_pathplanner_pose_2d(self) -> Pose2d:
+        return self.poses[0].toPose2d() + self.path_planner_offset

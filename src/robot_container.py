@@ -39,27 +39,29 @@ class RobotContainer:
         
         self.field = Field2d()
         
+        self.controller_drive = Joystick(0)
+        self.controller_operate = Joystick(1)
+        
         self.drive_handler = DriveHandler(DriveTrainSwerve(self.kinematics))
         self.drive_handler.get_dummy_translation().setDefaultCommand(DriveTelop(self.drive_handler, self.controller_drive))
         
         self.pose_handler = PoseHandler(self.drive_handler)
         
+        self.drive_handler.set_pose_supplier(lambda: self.pose_handler.get_pose_3d(0))
+        
         self.autonomous_command = cmd.none()
         
         config = RobotConfig.fromGUISettings()
         AutoBuilder.configure(
-            lambda: self.get_pose_2d(),
+            self.pose_handler.get_pathplanner_pose_2d,
             self.pose_handler.reset_pose_offset,
-            lambda: self.kinematics.toChassisSpeeds(self.get_module_states()),
-            self.drive_handler.pathplanner_drive,
-            consts.PATH_PLANNER_DRIVE_CONTROLLER,
+            lambda: self.kinematics.toChassisSpeeds(self.drive_handler.get_module_states()),
+            self.drive_handler.drive.pathplanner_drive,
+            swerve_consts.PATH_PLANNER_DRIVE_CONTROLLER,
             config,
             lambda: DriverStation.getAlliance() != DriverStation.Alliance.kRed,
             Subsystem(),
         )
-        
-        self.controller_drive = Joystick(0)
-        self.controller_operate = Joystick(1)
         
         NetworkServer.get_instance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
         

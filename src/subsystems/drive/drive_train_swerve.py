@@ -1,5 +1,6 @@
 from typing import override
 import traceback
+from collections.abc import Callable
 
 from wpimath.kinematics import ChassisSpeeds, SwerveDrive4Kinematics, SwerveModuleState, SwerveModulePosition
 from wpimath.geometry import Pose2d, Pose3d
@@ -18,8 +19,6 @@ from src.navx.navx import Navx
 
 class DriveTrainSwerve(Subsystem):
     def __init__(self, kinematics: SwerveDrive4Kinematics) -> None:
-        #self.pose_estimator = pose_estimator
-        #self.navx = navx
         self.kinematics = kinematics
         
         self.fl_module = SwerveModule(
@@ -56,24 +55,6 @@ class DriveTrainSwerve(Subsystem):
         
         config = RobotConfig.fromGUISettings()
         
-        def pathplanner_drive(chassis_speeds: ChassisSpeeds, drive_feedforwards: DriveFeedforwards):
-            amps_feedforwards = drive_feedforwards.torqueCurrentsAmps
-            
-            if len(amps_feedforwards) != 4:
-                print(f"Feed forwards from pathplanner only have wheels = {len(drive_feedforwards.robotRelativeForcesXNewtons)}")
-                self.drive(chassis_speeds)
-            
-            volts_feedforwards = (
-                amps_feedforwards[0] * consts.DRIVE_RESISTANCE,
-                amps_feedforwards[1] * consts.DRIVE_RESISTANCE,
-                amps_feedforwards[2] * consts.DRIVE_RESISTANCE,
-                amps_feedforwards[3] * consts.DRIVE_RESISTANCE,
-            )
-            
-            print(f"Pathplanner Drive:\n\t{chassis_speeds = }\n\t{volts_feedforwards = }\n\t{self.get_relative_speeds() = }")
-            
-            self.drive(chassis_speeds, voltage_feedforwards=volts_feedforwards)
-        
         #def pathplanner_zero_pose(pose: Pose2d) -> None:
         #    if self.pose_estimator is not None:
         #        self.pose_estimator.resetPose(Pose3d(pose))
@@ -106,6 +87,8 @@ class DriveTrainSwerve(Subsystem):
         
         if RobotBase.isSimulation():
             self.pending_simuation_robot_pose_zero: Pose3d | None = None
+        
+        self.pose_supplier: Callable[[], Pose3d] | None = None
     
     def drive(
             self,
@@ -113,10 +96,10 @@ class DriveTrainSwerve(Subsystem):
             voltage_feedforwards: tuple[volts, volts, volts, volts] = (0, 0, 0, 0),
             field_relative=False,
     ) -> None:
-        if field_relative:
+        if field_relative and self.pose_supplier is not None:
             chassis_speeds = ChassisSpeeds.fromFieldRelativeSpeeds(
                 chassis_speeds,
-                self.get_pose_3d().rotation().toRotation2d(),
+                self.pose_supplier().rotation().toRotation2d(),
             )
         
         module_states = self.kinematics.toSwerveModuleStates(chassis_speeds)
@@ -126,6 +109,27 @@ class DriveTrainSwerve(Subsystem):
         self.fr_module.setDesiredState(module_states[1], voltage_feedforwards[1])
         self.rl_module.setDesiredState(module_states[2], voltage_feedforwards[2])
         self.rr_module.setDesiredState(module_states[3], voltage_feedforwards[3])
+    
+    def pathplanner_drive(self, chassis_speeds: ChassisSpeeds, drive_feedforwards: DriveFeedforwards):
+        amps_feedforwards = drive_feedforwards.torqueCurrentsAmps
+        
+        if len(amps_feedforwards) != 4:
+            print(f"Feed forwards from pathplanner only have wheels = {len(drive_feedforwards.robotRelativeForcesXNewtons)}")
+            self.drive(chassis_speeds)
+        
+        volts_feedforwards = (
+            amps_feedforwards[0] * consts.DRIVE_RESISTANCE,
+            amps_feedforwards[1] * consts.DRIVE_RESISTANCE,
+            amps_feedforwards[2] * consts.DRIVE_RESISTANCE,
+            amps_feedforwards[3] * consts.DRIVE_RESISTANCE,
+        )
+        
+        print(f"Pathplanner Drive:\n\t{chassis_speeds = }\n\t{volts_feedforwards = }\n\t{self.get_relative_speeds() = }")
+        
+        self.drive(chassis_speeds, voltage_feedforwards=volts_feedforwards)
+    
+    def set_pose_supplier(self, pose_supplier: Callable[[], Pose3d]):
+        self.pose_supplier = pose_supplier
     
     def get_module_states(self) -> tuple[SwerveModuleState, SwerveModuleState, SwerveModuleState, SwerveModuleState]:
         self.fl_module.update_state_inplace(self.module_states[0])

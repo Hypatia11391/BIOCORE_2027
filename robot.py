@@ -3,6 +3,7 @@ import time
 import wpilib
 from commands2 import CommandScheduler
 from wpilib.simulation import pauseTiming, resumeTiming, stepTiming
+from wpimath.geometry import Pose2d
 
 from src.network_server.network_server import NetworkServer
 from src.robot_container import RobotContainer
@@ -28,8 +29,7 @@ class Robot(wpilib.TimedRobot):
         if CommandScheduler.getInstance().isScheduled(self.autonomous_command):
             self.autonomous_command.cancel()
         self.autonomous_command.cancel()
-        self.robot_container.pose_handler.reset_pose_offset()
-        self.robot_container.autonomus_disable()
+        self.robot_container.pose_handler.reset_pose_offset(Pose2d())
     
     def teleopPeriodic(self) -> None:
         pass
