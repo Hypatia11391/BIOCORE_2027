@@ -85,6 +85,9 @@ class SwerveDriveMotor(BaseSimulatableMotorController):
         
         motor_config.slot0.k_g = self.control_consts.kG
         
+        motor_config.current_limits.stator_current_limit = 40
+        motor_config.current_limits.stator_current_limit_enable = True
+        
         status = self.motor.configurator.apply(motor_config)
         if not status.is_ok():
             raise RuntimeError(f"Failed to configure drive TalonFX {self.motor.device_id}: {status}")
@@ -381,7 +384,7 @@ class SwerveModule:
             feed_forward_voltage=drive_voltage_feed_forward,
         )
         self.steer_controller.set_setpoint(position_setpoint=self.desired_state.angle.radians() / (2 * pi))
-        # self.drive_controller.set_setpoint(applied_output=0.1)
+        # self.drive_controller.set_setpoint(applied_output=-0.1)
         # self.steer_controller.set_setpoint(applied_output=0.1)
     
     def get_state(self) -> SwerveModuleState:

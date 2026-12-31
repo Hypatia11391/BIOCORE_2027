@@ -57,7 +57,13 @@ class RobotContainer:
         
         self.autonomous_command = cmd.none()
         
-        NetworkServer.get_instance().set_string_list("auto-list", ["Drive Forward 1m and Turn 90 Clockwise", "Drive Forward 1m", "Drive With Turn", "Turn 90 Clockwise"])
+        NetworkServer.get_instance().set_string_list("auto-list", [
+            "Drive Forward 1m and Turn 90 Clockwise",
+            "Drive Forward 1m",
+            "Drive Backward 1m",
+            "Drive With Turn",
+            "Turn 90 Clockwise",
+        ])
         
         # PathPlannerLogging.setLogActivePathCallback(lambda poses: self.field.getObject("trajectory").setPoses(poses))
     

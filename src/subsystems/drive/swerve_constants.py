@@ -36,14 +36,14 @@ RR_LOCATION: Translation2d = Translation2d(-0.39, -0.4425)
 FL_CANCODER_OFFSET: float = -0.18
 FR_CANCODER_OFFSET: float = -0.705
 RL_CANCODER_OFFSET: float = -0.6433
-RR_CANCODER_OFFSET: float = 0.0791
+RR_CANCODER_OFFSET: float = 0.0794
 
 DRIVE_K_P: float = 0.0
 DRIVE_K_I: float = 0.0
 DRIVE_K_D: float = 0.0
 
-DRIVE_K_S: float = 0.23
-DRIVE_K_V: float = 2.0
+DRIVE_K_S: float = 0.25
+DRIVE_K_V: float = 2.05
 DRIVE_K_A: float = 0.2
 
 DRIVE_K_G: float = 0.0
